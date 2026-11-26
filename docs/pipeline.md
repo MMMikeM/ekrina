@@ -32,12 +32,15 @@ flowchart TD
     ONE -->|no| N{"extends the previous query,<br/>same gate kind?"}
 
     N -->|yes| NAR["scan cached survivors<br/>gate on normalised text"]
-    N -->|no| RG{"single word, and every<br/>character in UNFOLD?"}
+    N -->|no| HELD{"single word, and the<br/>union masks are built?"}
+    HELD -->|yes| FG["scan all N against the union masks<br/>normalise each survivor, test the fuzzy gate"]
+    HELD -->|no| RG{"single word, and every<br/>character in UNFOLD?"}
     RG -->|yes| RAW["compile raw gate<br/>scan all N against the caller's own strings"]
     RG -->|no| MASK["build union masks<br/>over all N (once per searcher)"]
     MASK --> MSCAN["scan all N against the union masks"]
 
     NAR --> MAT
+    FG --> MAT
     RAW --> MAT["materialise survivors<br/>trim + normalise + per-field mask, cached"]
     MSCAN --> MAT
     MAT --> LAD["tier ladder<br/>exact -> prefix -> boundary -> multi-word<br/>-> acronym -> contains -> fuzzy chain"]

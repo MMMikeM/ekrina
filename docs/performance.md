@@ -318,6 +318,14 @@ Three other changes were measured and left out:
 - an ASCII compare in the long-field in-order scan in place of the unfold class lookup, within noise even on a searcher's first queries;
 - skipping a field the readings reject for length before normalising it, within 1%.
 
+### A mask survivor is gated on its normalised text
+
+Once a searcher holds its masks, a single word that cannot narrow from the last keystroke is gated on each mask survivor before it is scored, so the next keystroke rescans only what the gate admitted.
+Gated with the raw-text regex the maskless scan uses, a warm query over a batch of 24 distinct queries took 20–42% longer at 10k and 4–14% longer at 100k than admitting every mask survivor ungated (`vpr bench --all --runs=3`, against the `results.json` before it), while the typing session in `bench/session.test.ts` took 17% less.
+Normalising each mask survivor and testing it against the query's fuzzy gate keeps the narrower cache without the regex, at the cost of normalising survivors the gate then rejects.
+Against the raw-text gate, a warm query then took 30–36% less at 10k and 14–17% less at 100k (`vpr bench --scope=native --runs=3` and `--scope=en-10k`), and the session took 5.1 ms against 4.7, still under the 5.7 ms of admitting every survivor (median of nine processes each).
+The 100k searcher held 37 MB after the batch against 34 MB, since those rejected survivors stay normalised.
+
 ## Benchmarking lessons
 
 The live methodology is documented in [benchmarks/method.md](./benchmarks/method.md); these are the lessons that shaped it and constrain any future harness.
