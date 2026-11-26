@@ -2,7 +2,6 @@ import { splitWords } from "./boundaries";
 import { buildFuzzyGate, buildPresenceGate, charMask, type Gate, isExactMask } from "./gates";
 import { normaliseText } from "./normalise";
 
-// Query-derived state, built once per query and reused across every field.
 export type PreparedQuery = {
 	query: string;
 	normalisedQuery: string;

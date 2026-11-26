@@ -13,6 +13,7 @@ import {
 	rawWordOf,
 	rescueCounts,
 	rescueTurn,
+	spliced,
 	swapAdjacentAt,
 	wordStartsOf,
 } from "./correction";
@@ -31,23 +32,10 @@ type RescueContext = {
 type RescueVariant = {
 	normalised: string;
 	raw: string;
-	isDrop: boolean;
 	// `requiredMask & missingClasses` is exactly "the field lacks a class this
 	// correction still requires", since missingClasses holds only query classes.
 	requiredMask: number;
 	prepared: PreparedQuery | null;
-};
-
-// The correction must be the user's own text with one character changed —
-// spelling it out of the field would credit an ALL-CAPS query with an
-// exact-case match it never made.
-const substituteRaw = (raw: string, normalised: string, corrected: string): string => {
-	for (let i = 0; i < corrected.length; i++) {
-		if (corrected[i] !== normalised[i]) return raw.slice(0, i) + corrected[i] + raw.slice(i + 1);
-	}
-	// A substitution differs in exactly one place, so the loop always returns.
-	/* v8 ignore next */
-	return corrected;
 };
 
 let lastCorrection: PreparedQuery | undefined;
@@ -102,7 +90,6 @@ const buildRescueVariants = (raw: string, normalisedQuery: string): RescueVarian
 		variants.push({
 			normalised,
 			raw: edit(raw, at),
-			isDrop: normalised.length < normalisedQuery.length,
 			requiredMask: charMask(normalised),
 			prepared: null,
 		});
@@ -125,6 +112,15 @@ const soleMismatchAt = (field: string, windowStart: number, subject: string): nu
 		mismatchAt = i;
 	}
 	return mismatchAt;
+};
+
+// The correction must be the user's own text with one character changed —
+// spelling it out of the field would credit an ALL-CAPS query with an
+// exact-case match it never made. Its callers pass a window that differs
+// from the subject in exactly one unit.
+const substituteRaw = (raw: string, normalised: string, corrected: string): string => {
+	const at = soleMismatchAt(corrected, 0, normalised);
+	return spliced(raw, at, at + 1, corrected[at]);
 };
 
 // A drop, a substitution or a swap leaves one half of the subject intact, unless
@@ -176,7 +172,7 @@ const absentWordSubjects = perQuery((prepared) =>
 	prepared.queryWords.map((): CorrectionSubject | undefined => undefined),
 );
 
-const wordRescueStateOf = (prepared: PreparedQuery, wordIndex: number): CorrectionSubject =>
+const absentWordSubjectOf = (prepared: PreparedQuery, wordIndex: number): CorrectionSubject =>
 	(absentWordSubjects(prepared)[wordIndex] ??= absentWordSubject(prepared, wordIndex));
 
 const spliceCorrectedWord = (
@@ -187,13 +183,10 @@ const spliceCorrectedWord = (
 ): PreparedQuery => {
 	const wordStart = wordStartsOf(prepared)[wordIndex];
 	const wordEnd = wordStart + prepared.queryWords[wordIndex].length;
-	const normalisedCorrected =
-		prepared.normalisedQuery.slice(0, wordStart) +
-		normalisedWord +
-		prepared.normalisedQuery.slice(wordEnd);
-	const raw = rawQuery(prepared);
-	const rawCorrected = raw.slice(0, wordStart) + rawWord + raw.slice(wordEnd);
-	return prepareCorrection(rawCorrected, normalisedCorrected);
+	return prepareCorrection(
+		spliced(rawQuery(prepared), wordStart, wordEnd, rawWord),
+		spliced(prepared.normalisedQuery, wordStart, wordEnd, normalisedWord),
+	);
 };
 
 // What a rescue corrects — the whole query, or a phrase's one absent word —
@@ -247,7 +240,8 @@ const scoreEnumeratedVariants = (
 ): MatchResult | null => {
 	let best: MatchResult | null = null;
 	for (const variant of subject.variants) {
-		if (variant.isDrop && subject.queryText.length < fieldFloor) continue;
+		if (variant.normalised.length < subject.queryText.length && subject.queryText.length < fieldFloor)
+			continue;
 		if ((variant.requiredMask & rescue.missingClasses) !== 0) continue;
 		if (!rescue.normalisedField.includes(variant.normalised)) continue;
 		best = preferBetter(best, scoreCorrectedQuery(rescue, subject.fromVariant(variant), short));
@@ -309,7 +303,7 @@ const multiWordRescue = (rescue: RescueContext): MatchResult | null => {
 	const absentIndex = soleAbsentWord(normalisedField, prepared.queryWords);
 	if (absentIndex === null) return null;
 	if (prepared.queryWords[absentIndex].length < MIN_RESCUE_QUERY_LENGTH) return null;
-	return correctSubject(rescue, wordRescueStateOf(prepared, absentIndex));
+	return correctSubject(rescue, absentWordSubjectOf(prepared, absentIndex));
 };
 
 const wholeQuerySubjectOf = perQuery(wholeQuerySubject);
@@ -333,7 +327,7 @@ const missingCharRescue = (rescue: RescueContext, ranges: HighlightRanges): Matc
 	return scoreCorrectedQuery(
 		rescue,
 		prepareCorrection(
-			raw.slice(0, insertAt) + gapChar + raw.slice(insertAt),
+			spliced(raw, insertAt, insertAt, gapChar),
 			normalisedField.slice(firstStart, secondEnd + 1),
 		),
 	);

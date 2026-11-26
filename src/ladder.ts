@@ -14,7 +14,7 @@ import type { MatchResult, HighlightRange, HighlightRanges } from "./types";
 
 // Word-internal apostrophes don't end a run: "people's" is one word with
 // initial "p", or "Lao People's Democratic Republic" could never match "lpdr".
-const wordRun = new RegExp(`[${WORD_CHARS}]+(?:'[${WORD_CHARS}]+)*`, "gu");
+const acronymWordRun = new RegExp(`[${WORD_CHARS}]+(?:'[${WORD_CHARS}]+)*`, "gu");
 
 const boundaryTier = (
 	haystack: string,
@@ -57,7 +57,7 @@ const acronymTier = (normalisedField: string, normalisedQuery: string): MatchRes
 	if (normalisedQuery.length < 2) return null;
 	const wordStarts: number[] = [];
 	let initials = "";
-	for (const match of normalisedField.matchAll(wordRun)) {
+	for (const match of normalisedField.matchAll(acronymWordRun)) {
 		wordStarts.push(match.index);
 		initials += match[0][0];
 	}

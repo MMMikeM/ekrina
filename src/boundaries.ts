@@ -11,7 +11,7 @@ const wordSeparators = new RegExp(`[^${WORD_CHARS}]+`, "u");
  */
 export const splitWords = (text: string): string[] => text.split(wordSeparators).filter(Boolean);
 
-export const asciiWordUnits: Uint8Array = Uint8Array.from({ length: 128 }, (_, unit) =>
+const asciiWordUnits: Uint8Array = Uint8Array.from({ length: 128 }, (_, unit) =>
 	wordChar.test(String.fromCharCode(unit)) ? 1 : 0,
 );
 
@@ -31,4 +31,32 @@ export const wordStartOccurrence = (haystack: string, needle: string, from = 0):
 	let at = haystack.indexOf(needle, from);
 	while (at > -1 && !opensWord(haystack, at)) at = haystack.indexOf(needle, at + 1);
 	return at;
+};
+
+export type FieldWord = { word: string; offset: number };
+
+const wordRun = new RegExp(`[${WORD_CHARS}]+`, "gu");
+
+// The regex's own word split, with a plain scan for the all-ASCII fields that
+// make up nearly every list.
+export const fieldWords = (normalisedField: string): FieldWord[] => {
+	const words: FieldWord[] = [];
+	let start = -1;
+	for (let at = 0; at < normalisedField.length; at++) {
+		const unit = normalisedField.charCodeAt(at);
+		if (unit > 127) {
+			return Array.from(normalisedField.matchAll(wordRun), (match) => ({
+				word: match[0],
+				offset: match.index,
+			}));
+		}
+		if (asciiWordUnits[unit] === 1) {
+			if (start === -1) start = at;
+		} else if (start !== -1) {
+			words.push({ word: normalisedField.slice(start, at), offset: start });
+			start = -1;
+		}
+	}
+	if (start !== -1) words.push({ word: normalisedField.slice(start), offset: start });
+	return words;
 };

@@ -1,9 +1,9 @@
 import { fuzzyChainMatch } from "./fuzzy";
-import { budgetAdmits, charMask } from "./gates";
+import { budgetAdmits, charMask, holdsMoreBitsThan } from "./gates";
 import { literalTiers, shiftRanges } from "./ladder";
 import { normaliseText } from "./normalise";
 import { frontGate, type PreparedQuery, prepareBoundedQuery } from "./query";
-import { lacksBeyondEdits } from "./correction";
+import { MAX_EDITS } from "./correction";
 import { stages } from "./stages";
 import { BOUNDARY_SCORE, CONTAINS_SCORE } from "./scores";
 import type { MatchOptions, MatchResult } from "./types";
@@ -56,18 +56,19 @@ export const fuzzyMatch = (
 	options: MatchOptions = {},
 ): MatchResult | null => {
 	const { acronym = false } = options;
-	const q = prepareBoundedQuery(query);
-	if (q === null) return null;
+	const prepared = prepareBoundedQuery(query);
+	if (prepared === null) return null;
 	const field = text.trim();
 	const normalisedField = normaliseText(field);
 	const fieldMask = charMask(normalisedField);
-	// Here no stage can match, so none is asked.
-	if (lacksBeyondEdits(q.queryMask & ~fieldMask)) return null;
+	// Each class of the query's letters a field lacks costs an edit at least,
+	// so here no stage can match and none is asked.
+	if (holdsMoreBitsThan(prepared.queryMask & ~fieldMask, MAX_EDITS)) return null;
 
-	let result = matchField(field, normalisedField, fieldMask, q, acronym);
+	let result = matchField(field, normalisedField, fieldMask, prepared, acronym);
 	for (let k = 0; k < stages.length; k++) {
 		if (result !== null && result.score <= CONTAINS_SCORE) break;
-		const corrector = stages[k].prepare(q, result === null ? "none" : "fuzzy");
+		const corrector = stages[k].prepare(prepared, result === null ? "none" : "fuzzy");
 		if (
 			corrector !== null &&
 			budgetAdmits(corrector.needed & ~fieldMask, corrector.counts, corrector.spare)

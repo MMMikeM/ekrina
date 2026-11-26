@@ -32,6 +32,28 @@ const RESCUE_CUTOFF = 10;
 const endsOnWordBoundary = (normalisedField: string, ranges: [number, number][]): boolean =>
 	closesWord(normalisedField, ranges[ranges.length - 1][1]);
 
+// Only the page is put in order: matches buffer to twice the page, which is
+// sorted and cut back, and one that cannot outrank the page's last is skipped.
+const bestPage = (
+	matched: number[],
+	pageSize: number,
+	ranks: (a: number, b: number) => number,
+): number[] => {
+	let page = matched;
+	if (pageSize < matched.length) {
+		page = [];
+		let last = -1;
+		for (const i of matched) {
+			if (last !== -1 && ranks(i, last) >= 0) continue;
+			if (page.push(i) === 2 * pageSize) {
+				page.sort(ranks).length = pageSize;
+				last = page[pageSize - 1];
+			}
+		}
+	}
+	return page.sort(ranks).slice(0, pageSize);
+};
+
 /**
  * Creates a fuzzy search function for a list.
  *
@@ -95,7 +117,6 @@ export function createSearcher<T, F extends string>(
 	// Allocated by the first search, so a searcher that is never queried holds none.
 	let fieldMatches: (MatchResult | undefined)[] = [];
 	let fieldEndsWord = new Uint8Array(0);
-	// Each matched item's best field, taken once before the sort.
 	let bestFields: Uint8Array | Uint32Array | null = null;
 	let matched: number[] = [];
 	const forgetMatches = (): void => {
@@ -257,7 +278,16 @@ export function createSearcher<T, F extends string>(
 			fieldEndsWord[at] = endsOnWordBoundary(normalisedFields[at] as string, match.ranges) ? 1 : 0;
 		};
 
-		const scoreItem = (i: number, frontGated: boolean): void => {
+		const narrowed =
+			cachedSurvivors !== null &&
+			normalisedQuery.startsWith(cachedQuery) &&
+			multiWord === cachedMultiWord;
+
+		// Whether the pass already ran the front gate on each field it admits.
+		let frontGated = false;
+
+		const admit = (i: number): void => {
+			survivors[survivorCount++] = i;
 			// Only a lone field skips chains once a page matches literally: with
 			// several, `fields` reports every match.
 			const literalOnly = specCount === 1 && literalHits >= pageSize;
@@ -278,65 +308,57 @@ export function createSearcher<T, F extends string>(
 			if (holdsLiteral(i)) literalHits++;
 		};
 
-		const narrowed =
-			cachedSurvivors !== null &&
-			normalisedQuery.startsWith(cachedQuery) &&
-			multiWord === cachedMultiWord;
-
-		const admit = (i: number, frontGated: boolean): void => {
-			survivors[survivorCount++] = i;
-			scoreItem(i, frontGated);
-		};
-
 		// Every field the ladder can match outright, none of the near-misses only
 		// a correction reaches.
 		const literalPass = (): void => {
-			if (narrowed) {
-				// The gate runs out here because its verdict is what shrinks the
-				// cached set for the next keystroke.
-				const gate = frontGate(prepared);
-				const cached = cachedSurvivors as Int32Array;
-				for (let k = 0; k < cachedCount; k++) {
-					const i = cached[k];
-					const base = i * specCount;
-					let admitted = gate === null;
-					for (let f = 0; f < specCount && !admitted; f++) {
-						admitted = gate!.test(normalisedFields[base + f] as string);
-					}
-					if (admitted) admit(i, specCount === 1);
-				}
-				return;
-			}
-			const masks = unionMasks;
-			// Normalising every mask survivor costs less than a raw-text regex over
-			// it, and the gate keeps the cached survivors few (docs/performance.md).
-			const gatesNormalised = masks !== null && !singleChar && !multiWord;
-			// The presence gate has no raw-text form yet, so multi-word queries
-			// take the mask path.
+			const held = unionMasks;
+			// Raw text is gated only where nothing is normalised yet to gate
+			// instead: one character, whose word-start set would normalise most of
+			// the list, and a word before the masks exist. The presence gate has no
+			// raw-text form.
 			const rawGate =
-				gatesNormalised || multiWord
+				narrowed || multiWord
 					? null
 					: singleChar
 						? buildWordStartRawGate(normalisedQuery)
-						: buildRawGate(normalisedQuery);
-			if (rawGate === null && !gatesNormalised) {
-				// A superset of what the gate admits, so caching these survivors
-				// keeps the narrowing sound.
-				const built = (unionMasks ??= buildUnionMasks());
-				for (let i = 0; i < count; i++) if ((queryMask & ~built[i]) === 0) admit(i, false);
+						: held === null
+							? buildRawGate(normalisedQuery)
+							: null;
+			if (rawGate !== null) {
+				for (let i = 0; i < count; i++) {
+					if (held !== null && (queryMask & ~held[i]) !== 0) continue;
+					let admitted = false;
+					for (let f = 0; f < specCount && !admitted; f++) {
+						admitted = rawGate.test(rawFieldOf(i, f));
+					}
+					if (admitted) admit(i);
+				}
 				return;
 			}
-			for (let i = 0; i < count; i++) {
-				if (masks !== null && (queryMask & ~masks[i]) !== 0) continue;
-				if (gatesNormalised) materialise(i);
-				const base = i * specCount;
-				let admitted = false;
-				for (let f = 0; f < specCount && !admitted; f++) {
-					admitted = gatesNormalised
-						? prepared.fuzzyGate.test(normalisedFields[base + f] as string)
-						: rawGate!.test(rawFieldOf(i, f));
+			let candidates = cachedSurvivors as Int32Array;
+			let candidateCount = cachedCount;
+			if (!narrowed) {
+				const masks = (unionMasks ??= buildUnionMasks());
+				// Compacted in place: admit writes at or behind the candidate read.
+				candidates = survivors;
+				candidateCount = 0;
+				for (let i = 0; i < count; i++) {
+					if ((queryMask & ~masks[i]) === 0) survivors[candidateCount++] = i;
 				}
-				if (admitted) admit(i, gatesNormalised && specCount === 1);
+			}
+			// The gate runs out here because its verdict is what shrinks the cached
+			// set for the next keystroke (docs/performance.md).
+			const gate = frontGate(prepared);
+			frontGated = specCount === 1;
+			for (let k = 0; k < candidateCount; k++) {
+				const i = candidates[k];
+				if (!narrowed) materialise(i);
+				const base = i * specCount;
+				let admitted = gate === null;
+				for (let f = 0; f < specCount && !admitted; f++) {
+					admitted = gate!.test(normalisedFields[base + f] as string);
+				}
+				if (admitted) admit(i);
 			}
 		};
 
@@ -431,21 +453,7 @@ export function createSearcher<T, F extends string>(
 				a - b
 			);
 		};
-		// Only the page is put in order: matches buffer to twice the page, which is
-		// sorted and cut back, and one that cannot outrank the page's last is skipped.
-		let page = matched;
-		if (pageSize < matched.length) {
-			page = [];
-			let last = -1;
-			for (const i of matched) {
-				if (last !== -1 && ranks(i, last) >= 0) continue;
-				if (page.push(i) === 2 * pageSize) {
-					page.sort(ranks).length = pageSize;
-					last = page[pageSize - 1];
-				}
-			}
-		}
-		const results = page.sort(ranks).slice(0, pageSize).map(resultOf);
+		const results = bestPage(matched, pageSize, ranks).map(resultOf);
 		forgetMatches();
 		return results;
 	};
@@ -490,8 +498,6 @@ export function createSearcher<T, F extends string>(
 		return fields;
 	};
 
-	// Asked for up front, the index takes every item's bigram set too, so no
-	// query pays for one later.
 	const buildIndex = (): void => {
 		unionMasks ??= buildUnionMasks(true);
 	};

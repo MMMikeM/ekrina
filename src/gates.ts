@@ -171,7 +171,7 @@ export const rescuePairsAdmit = (
 // four buckets, non-ASCII in two, and nothing for an ASCII separator.
 const unitMask = (unit: number): number => {
 	if (unit >= 97 && unit <= 122) return 1 << (unit - 97);
-	// Raw ASCII capitals, which rawFieldMask and rawFieldScan read before folding.
+	// Raw ASCII capitals, read before folding.
 	if (unit >= 65 && unit <= 90) return 1 << (unit - 65);
 	if (unit >= 48 && unit <= 57) return 1 << (26 + (unit & 3));
 	if (unit > 127) return 1 << (30 + (unit & 1));
@@ -325,7 +325,7 @@ export const classCounts = (letters: string): Int32Array => {
 	return counts;
 };
 
-const holdsMoreBitsThan = (bits: number, limit: number): boolean => {
+export const holdsMoreBitsThan = (bits: number, limit: number): boolean => {
 	for (; limit > 0; limit--) bits &= bits - 1;
 	return bits !== 0;
 };
@@ -343,7 +343,7 @@ export const budgetAdmits = (missing: number, counts: Int32Array, spare: number)
 
 // Only pairs of ASCII letters and digits, where a field's bigram set and the
 // normalised query are sure to agree.
-export const pairsOf = (words: string[]): FieldBigrams => {
+export const queryPairs = (words: string[]): FieldBigrams => {
 	const pairs = { lo: 0, hi: 0 };
 	for (const word of words) {
 		for (let at = 1; at < word.length; at++) {

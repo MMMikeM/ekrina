@@ -1,4 +1,4 @@
-import { asciiWordUnits, WORD_CHARS } from "./boundaries";
+import { type FieldWord, fieldWords } from "./boundaries";
 import { literalTiers, shiftRanges } from "./ladder";
 import { type PreparedQuery, perQuery, prepareQuery } from "./query";
 import {
@@ -7,7 +7,7 @@ import {
 	holdsInOrderFrom,
 	type FieldBigrams,
 	lacksPairsAtMost,
-	pairsOf,
+	queryPairs,
 } from "./gates";
 import {
 	MAX_EDITS,
@@ -36,10 +36,6 @@ const MIN_SCATTER_LENGTH = 4;
 // probes junked once at 1,024 characters and never up to 512.
 const MAX_FIELD_LENGTH = 512;
 
-const wordRun = new RegExp(`[${WORD_CHARS}]+`, "gu");
-
-type FieldWord = { word: string; offset: number };
-
 type Reading = {
 	unmatched: number;
 	// Absent when it could reject nothing.
@@ -47,30 +43,6 @@ type Reading = {
 	// Absent when the reading has no test cheaper than reading the field.
 	holds?: (normalisedField: string) => boolean;
 	matchWords: (field: string, normalisedField: string, words: FieldWord[]) => MatchResult | null;
-};
-
-// The regex's own word split, with a plain scan for the all-ASCII fields that
-// make up nearly every list.
-const fieldWords = (normalisedField: string): FieldWord[] => {
-	const words: FieldWord[] = [];
-	let start = -1;
-	for (let at = 0; at < normalisedField.length; at++) {
-		const unit = normalisedField.charCodeAt(at);
-		if (unit > 127) {
-			return Array.from(normalisedField.matchAll(wordRun), (match) => ({
-				word: match[0],
-				offset: match.index,
-			}));
-		}
-		if (asciiWordUnits[unit] === 1) {
-			if (start === -1) start = at;
-		} else if (start !== -1) {
-			words.push({ word: normalisedField.slice(start, at), offset: start });
-			start = -1;
-		}
-	}
-	if (start !== -1) words.push({ word: normalisedField.slice(start), offset: start });
-	return words;
 };
 
 // Normalised text lines up with NFC(field) unit for unit, whatever its length.
@@ -293,8 +265,8 @@ const phraseReadings = (prepared: PreparedQuery, joined: string, competing: bool
 	if (!competing && (correctable || rejoinable)) {
 		// A phrase word under five letters is never corrected, so its pairs all
 		// occur; the rest lose at most what the edits break.
-		const short = pairsOf(queryWords.filter((word) => word.length < MIN_PHRASE_CORRECTION_LENGTH));
-		const all = pairsOf(queryWords);
+		const short = queryPairs(queryWords.filter((word) => word.length < MIN_PHRASE_CORRECTION_LENGTH));
+		const all = queryPairs(queryWords);
 		applicable.push({
 			unmatched: correctable ? MAX_EDITS : 0,
 			admitsPairs: (fieldPairs) =>
@@ -307,7 +279,7 @@ const phraseReadings = (prepared: PreparedQuery, joined: string, competing: bool
 	if (rejoinable) {
 		const spareBesideSpace =
 			!competing && joined.length >= MIN_TWO_EDIT_WORD_LENGTH ? MAX_EDITS - 1 : 0;
-		const pairs = pairsOf([joined]);
+		const pairs = queryPairs([joined]);
 		applicable.push({
 			unmatched: spareBesideSpace,
 			admitsPairs: (fieldPairs) =>

@@ -1,14 +1,8 @@
+import { fieldWords } from "./boundaries";
 import { classCounts } from "./gates";
 import { type PreparedQuery, perQuery } from "./query";
 
-// The most any correction spends.
 export const MAX_EDITS = 2;
-
-// Each class of the query's letters a field lacks costs an edit at least.
-export const lacksBeyondEdits = (missingClasses: number): boolean => {
-	for (let edits = 0; edits < MAX_EDITS; edits++) missingClasses &= missingClasses - 1;
-	return missingClasses !== 0;
-};
 
 // Below this a correction describes the field rather than the query: almost
 // every field offers a window one character away from a 3-character string.
@@ -39,8 +33,7 @@ const reachesFloor = (normalisedQuery: string, queryWords: string[], floor: numb
 		: queryWords.some((word) => word.length >= floor);
 
 // Whether any rescue may run, and so whether the mask gate may relax to one
-// missing class. Both entry points ask it through the rescue stages, so neither
-// corrects what the other cannot.
+// missing class.
 export const isRescuableQuery = (normalisedQuery: string, queryWords: string[]): boolean =>
 	reachesFloor(normalisedQuery, queryWords, MIN_RESCUE_QUERY_LENGTH) &&
 	queryWords.every((word) => word.length <= MAX_RESCUE_WORD_LENGTH);
@@ -71,7 +64,10 @@ export type Edit = (text: string, at: number) => string;
 export const swapAdjacentAt: Edit = (text, at) =>
 	text.slice(0, at) + text[at + 1] + text[at] + text.slice(at + 2);
 
-export const dropCharAt: Edit = (text, at) => text.slice(0, at) + text.slice(at + 1);
+export const spliced = (text: string, start: number, end: number, insert: string): string =>
+	text.slice(0, start) + insert + text.slice(end);
+
+export const dropCharAt: Edit = (text, at) => spliced(text, at, at + 1, "");
 
 // Needs normaliseText's 1:1 mapping to index the raw query by normalised
 // offsets; when NFC shortened decomposed input, the normalised query stands in
@@ -79,16 +75,9 @@ export const dropCharAt: Edit = (text, at) => text.slice(0, at) + text.slice(at 
 export const rawQuery = ({ query, normalisedQuery }: PreparedQuery): string =>
 	query.length === normalisedQuery.length ? query : normalisedQuery;
 
-export const wordStartsOf: (prepared: PreparedQuery) => number[] = perQuery((prepared) => {
-	const starts: number[] = [];
-	let from = 0;
-	for (const word of prepared.queryWords) {
-		const wordAt = prepared.normalisedQuery.indexOf(word, from);
-		starts.push(wordAt);
-		from = wordAt + word.length;
-	}
-	return starts;
-});
+export const wordStartsOf: (prepared: PreparedQuery) => number[] = perQuery((prepared) =>
+	fieldWords(prepared.normalisedQuery).map((word) => word.offset),
+);
 
 // How many of the query's letters each class holds, for the one-edit budget.
 export const rescueCounts: (prepared: PreparedQuery) => Int32Array = perQuery((prepared) =>
