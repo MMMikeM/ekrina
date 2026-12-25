@@ -13,6 +13,7 @@ import {
 	MAX_EDITS,
 	MAX_RESCUE_WORD_LENGTH,
 	MIN_TYPO_QUERY_LENGTH,
+	swapAdjacentAt,
 	withinEdits,
 	wordStartsOf,
 } from "./correction";
@@ -246,6 +247,21 @@ const correctPhrase =
 		);
 	};
 
+// Two edits leave one of three pieces whole, unless a swap straddles a split:
+// then the two pieces beside it are whole with that swap made, less the end
+// letter a second straddling swap would take.
+const twoEditAnchors = (word: string): string[] => {
+	const first = Math.floor(word.length / 3);
+	const second = Math.floor((2 * word.length) / 3);
+	return [
+		word.slice(0, first),
+		word.slice(first, second),
+		word.slice(second),
+		swapAdjacentAt(word, first - 1).slice(0, second - 1),
+		swapAdjacentAt(word, second - 1).slice(first + 1),
+	];
+};
+
 const inOrder =
 	(letters: string) =>
 	(normalisedField: string): boolean =>
@@ -313,8 +329,10 @@ const wordReadings = (
 ): Reading[] => {
 	const applicable: Reading[] = [];
 	if (!competing && word.length >= MIN_TWO_EDIT_WORD_LENGTH) {
+		const anchors = twoEditAnchors(word);
 		applicable.push({
 			unmatched: MAX_EDITS,
+			holds: (normalisedField) => anchors.some((anchor) => normalisedField.includes(anchor)),
 			matchWords: correctWord(word, 0, MAX_EDITS),
 		});
 	}

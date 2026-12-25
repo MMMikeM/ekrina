@@ -20,6 +20,14 @@ describe("two edits inside one word", () => {
 		expect(r?.ranges).toEqual([[5, 13]]);
 	});
 
+	it.each([
+		["erognmoic", "two swaps"],
+		["erognomxc", "a swap, then a wrong character"],
+		["exgonmoic", "a wrong character, then a swap"],
+	])("two edits that leave no third of the word whole: %s, %s", (query) => {
+		expect(fuzzyMatch("Ergonomic Chair", query)?.corrected).toBe("Ergonomic");
+	});
+
 	it("a dropped and a doubled keystroke", () => {
 		expect(fuzzyMatch("handcrafted", "handcraaftd")?.corrected).toBe("handcrafted");
 	});
