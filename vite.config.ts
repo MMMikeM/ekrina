@@ -1,5 +1,6 @@
 import { defineConfig } from "vite-plus";
 import { agentsMd } from "./scripts/agents-md.ts";
+import { checkInternalNames } from "./scripts/check-internal-names.ts";
 import { INTERNAL_NAMES } from "./scripts/internal-names.ts";
 
 export default defineConfig({
@@ -38,7 +39,8 @@ export default defineConfig({
 		sourcemap: false,
 		minify: {
 			mangleProps: {
-				include: new RegExp(`^(${INTERNAL_NAMES.join("|")})$`),
+				include: new RegExp(`^(${Object.keys(INTERNAL_NAMES).join("|")})$`),
+				cache: INTERNAL_NAMES,
 			},
 		},
 		// attw, publint and the bundler only warn by default; these make each one
@@ -53,6 +55,7 @@ export default defineConfig({
 				name: "strip-coverage-hints",
 				renderChunk: (code: string) => code.replace(/\/\* v8 ignore (?:next|start|stop) \*\//g, ""),
 			},
+			checkInternalNames(),
 			agentsMd(),
 		],
 	},
