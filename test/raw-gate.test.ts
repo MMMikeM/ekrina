@@ -1,5 +1,5 @@
-// Imports internals: a raw gate's character classes are only correct if they
-// are complete, and a gap in one makes results vanish silently.
+// Imports internals because a gap in a raw gate's character class only shows as
+// results that quietly go missing.
 import { describe, expect, it } from "vite-plus/test";
 import { buildWordStartRawGate } from "../src/gates";
 import { normaliseText } from "../src/normalise";
@@ -27,7 +27,7 @@ describe("a raw gate accepts exactly the characters that fold to its letter", ()
 		expect(accepted).toEqual(charactersFoldedTo.get(letter));
 	});
 
-	it("and there is none for a letter outside ASCII", () => {
+	it("there is no gate for a letter outside ASCII", () => {
 		expect(buildWordStartRawGate("д")).toBeNull();
 	});
 });

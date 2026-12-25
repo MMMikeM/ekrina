@@ -247,9 +247,9 @@ const correctPhrase =
 		);
 	};
 
-// Two edits leave one of three pieces whole, unless a swap straddles a split:
-// then the two pieces beside it are whole with that swap made, less the end
-// letter a second straddling swap would take.
+// Two edits leave a third of the word as typed, except when a swap crosses a
+// cut and breaks the thirds on both sides. Those two are also looked for joined
+// up with that swap made, less the end letter a swap across the other cut moves.
 const twoEditAnchors = (word: string): string[] => {
 	const first = Math.floor(word.length / 3);
 	const second = Math.floor((2 * word.length) / 3);

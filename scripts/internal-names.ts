@@ -5,10 +5,9 @@
 // names are touched: a new public field stays as written, and a built-in
 // method's name must never be listed.
 //
-// Names that never meet on one object share letters, since a gzipped bundle is
-// smaller the fewer distinct letters it holds. The letters come from a search
-// over the bundle's gzipped size, but any that pass
-// scripts/check-internal-names.ts are correct.
+// Names that never sit on the same object share a letter, because fewer distinct
+// letters gzip smaller. These came from a search for the smallest bundle, but a
+// new name can take any letter scripts/check-internal-names.ts accepts.
 export const INTERNAL_NAMES: Record<string, string> = {
 	query: "d",
 	normalisedQuery: "e",

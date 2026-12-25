@@ -50,7 +50,7 @@ Schemes the code follows deliberately; new code joins them.
 - **Lengths are spelled out**: `queryLength`, `runLength`, `subjectLength`, never `Len`.
 - **Positions**: a string offset is `at` (or `<noun>At`: `soleAt`, `wordAt`, `halfAt`, `insertAt`, `splitAt`); a scan start is `from` (or `<noun>From`: `queryFrom`); an array index is `<noun>Index` (`wordIndex`, `absentIndex`).
 - **Characters**: `char` is a code point as a string; `unit` is a numeric UTF-16 code unit (`charCodeAt`); `codePoint` is a numeric code point (`codePointAt`).
-- **Bigram halves** carry the `Lo`/`Hi` suffix; field-side sets are `bigrams*`; the per-field accumulator and the query-side sets `queryPairs` builds keep bare `{ lo, hi }` (`FieldBigrams`).
+- **Bigram halves** carry the `Lo`/`Hi` suffix; field-side sets are `bigrams*`; the per-field accumulator and the sets from `queryPairs` keep bare `{ lo, hi }` (`FieldBigrams`).
 - **Tier probes** in ladder.ts are `<name>Tier(…): MatchResult | null`; `fuzzyMatch` (public) and `fuzzyChainMatch` (a chain scorer, not a rung probe) are the deliberate exceptions.
 - **Ends are exclusive** in bare locals (`end`, `chunkEnd`, `wordEnd`, the JS slice idiom); inclusive ends exist only inside `HighlightRange` tuples and are always destructured `[start, end]`.
 - **Predicates** read as predicates: `is*` (`isBoundaryAt`, `isExactMask`, `isRescuableQuery`, `isShortQuery`, `isUnbeatableCorrection`) or a domain verb (`admitsChunk`).

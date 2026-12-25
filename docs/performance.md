@@ -64,7 +64,7 @@ On distinct queries at en@10k this took a query from 0.79 ms to 0.28.
 
 The substitution rescue needs the mask relaxed by one character class, and that relaxation is slow because it widens the survivor set, which the scan's speed depends on keeping small.
 A bigram gate re-tightens it.
-A field missing exactly one class is only reachable by an edit at the query's sole character of that class, and every rescue-eligible tier is a contiguous occurrence, so every query bigram of ASCII letters and digits away from that position must appear in the field.
+A field missing exactly one class is only reachable by an edit at the query's sole character of that class, and every rescue-eligible tier is a contiguous occurrence, so every ASCII bigram of the query away from that position must appear in the field.
 Bigram hashes collide by merging bits, so a collision can only false-pass.
 
 ### Preparation is lazy
@@ -326,31 +326,35 @@ Normalising each mask survivor and testing it against the query's fuzzy gate kee
 Against the raw-text gate, a warm query then took 30–36% less at 10k and 14–17% less at 100k (`vpr bench --scope=native --runs=3` and `--scope=en-10k`), and the session took 5.1 ms against 4.7, still under the 5.7 ms of admitting every survivor (median of nine processes each).
 The 100k searcher held 37 MB after the batch against 34 MB, since those rejected survivors stay normalised.
 
-### Two edits leave one piece of a word whole
+### Two edits leave one third of a word as typed
 
-The two-edit reading measures edit distance against every word of a field, so it is the dearest thing a misspelling runs.
-Two edits can touch at most two of a word's three pieces, so a field holding none of the three has no reading and is turned away by `includes` first.
-A swap across a split breaks both pieces beside it, so the word is also tried with that swap made; leaving those two forms out fails four tests in `test/readings.test.ts`.
+The two-edit reading measures edit distance against every word of a field, which makes it the slowest thing a misspelled query runs.
+Cut the word into thirds and two edits can reach two of them at most, so a field holding none of the three is skipped after a few `includes` calls.
+A swap across a cut breaks the thirds on both sides of it, so those two are also looked for joined up with the swap made.
+Without that, `erognmoic` no longer finds "Ergonomic" (`test/readings.test.ts`).
 Warm over 100k `en` items, `chocloaet` took 6.5 → 4.0 ms, `constnatinpole` 3.2 → 2.5, `philharmnoicc` 1.8 → 1.3 and `internatoinsl` 5.8 → 5.2, with the same results over 12,000 searches and 5,425 one- and two-edit misspellings.
 
-### What the bundle's bytes are
+### Bundle size
 
-Just over half of the gzipped bundle is single characters DEFLATE found no repeat for, mostly one-letter names.
-The whole bundle fits in gzip's 32 KB window, so it is already its own dictionary and a shipped one has nothing to add.
-Four changes took `bench/size.ts`'s figure from 8,587 to 8,204 bytes, with identical results over 28,728 searches of the source and of the built package:
+`bench/size.ts` went from 8,587 to 8,204 bytes, with the same results over 28,728 searches of both the source and the built package:
 
-- The raw gates build each letter's class from the class table the raw scans already keep, in place of a second table inverting the fold.
-  A list of pure ASCII never built that 64 KB table before, and now holds 20–80 KB more.
-- The rescue's pair gate uses the readings' `queryPairs`, so it asks only for pairs of ASCII letters and digits.
-- The fused scan breaks a run at a surrogate rather than folding it, and drops the word-initial pairs it kept for corrections that match as initials.
-  The rescue corrects only to text the field holds, so those pairs are adjacent there too: over 688,736 random searches of short-word lists, 10,063 corrections matched as initials and no result changed.
-- Internal properties that never meet on one object share a letter (`scripts/internal-names.ts`), and the build fails if two that do would.
+- The raw gates build each letter's character class from the table the raw scans already keep, and the second table that inverted the fold is gone.
+  A pure-ASCII list never needed the scans' 64 KB table before and now builds it, which measured as 20–80 KB more memory.
+- The rescue's pair gate is built with the readings' `queryPairs`, so it only asks for pairs of ASCII letters and digits.
+- The fused scan ends a run of letters at a surrogate instead of folding it.
+  It also stopped recording word-initial pairs, which were there for corrections that match as initials.
+  The rescue only corrects to text the field holds, so those letters already sit side by side in it.
+  Over 688,736 random searches of short-word lists, 10,063 corrections matched as initials and no result changed.
+- Internal properties that never sit on the same object share a letter (`scripts/internal-names.ts`), and `scripts/check-internal-names.ts` fails the build when two on the same object would.
 
-Warm and cold queries measured level with two identical copies of the build before.
-Three other changes were measured and left out:
+Just over half of the gzipped bundle is single characters DEFLATE found no repeat for, mostly one-letter names, which is why sharing letters helps.
+A custom dictionary wouldn't, since the whole bundle fits in gzip's 32 KB window and any of it can already be pointed back at.
+Warm and cold timings, each summed over its queries, came out level with the old build.
+
+Measured and left out:
 
 - dropping the raw-text gate for words, about 137 bytes, which made a first word over 100k items 3–7 ms slower;
-- searching for the declaration order that gzips best, 156 bytes under esbuild and one under Terser, so it fits the measurement rather than the consumer;
+- searching for the declaration order that gzips best, which takes 156 bytes off under esbuild and one under Terser;
 - a Terser pass before publishing, which made the consumer's esbuild bundle 118 bytes larger.
 
 ## Benchmarking lessons

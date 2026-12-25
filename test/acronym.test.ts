@@ -86,3 +86,26 @@ describe("a one-character query", () => {
 		expect(fuzzyMatch("banana", "n", { acronym: true })).toBeNull();
 	});
 });
+
+describe("a mistyped acronym", () => {
+	const initialsOnly = "Alpha Bravo Cats Dogs Egg";
+	const initialsAndText = "Xabcde Alpha Bravo Cats Dogs Egg";
+	const items = [initialsOnly, initialsAndText];
+
+	it("matches as initials when the field also holds the corrected text", () => {
+		const result = fuzzyMatch(initialsAndText, "abzde", { acronym: true });
+		expect(result?.tier).toBe("corrected");
+		expect(result?.ranges).toHaveLength(5);
+	});
+
+	it.each(["abzde", "abczde", "abdce", "abcdz", "zbcde"])(
+		"%s finds the same items through an index as fuzzyMatch does",
+		(query) => {
+			const search = createSearcher(items, { selectField: (item) => item, acronym: true });
+			search.buildIndex();
+			expect(search(query).map(({ item }) => item)).toEqual(
+				items.filter((item) => fuzzyMatch(item, query, { acronym: true }) !== null),
+			);
+		},
+	);
+});

@@ -27,7 +27,7 @@ const ownNames = (list: Node): string[] =>
 		key === undefined || computed ? [] : [nameOf(key)],
 	);
 
-/** What an object of this type can hold: its own names, and those of every type it's built from. */
+/** The names a type declares, and the types it takes more names from. */
 const propertiesOf = (type: Node): PropertyList => {
 	if (type.type in LISTS) return { names: ownNames(type), includes: [] };
 	if (type.type === "TSFunctionType") return { names: [], includes: [] };
@@ -47,7 +47,7 @@ const spreads = (node: Node): boolean =>
 	node.type === "ObjectExpression" &&
 	(node.properties as Node[]).some(({ type }) => type === "SpreadElement");
 
-const meetingNames = (list: PropertyList, declared: Map<string, PropertyList>): Set<string> => {
+const allNamesOf = (list: PropertyList, declared: Map<string, PropertyList>): Set<string> => {
 	const names = new Set(list.names);
 	const followed = new Set(list.includes);
 	for (const include of followed) {
@@ -71,7 +71,7 @@ const sharedLetter = (names: Set<string>): string | null => {
 
 /**
  * Fails the build when two properties of one object would be shortened to the
- * same letter, which would otherwise make one silently overwrite the other.
+ * same letter, since one would then silently overwrite the other.
  */
 export const checkInternalNames = (): Plugin => ({
 	name: "ekrina:check-internal-names",
@@ -96,14 +96,16 @@ export const checkInternalNames = (): Plugin => ({
 			read(this.parse(code, { lang: "ts" }) as unknown as Node, file);
 		}
 		for (const list of lists) {
-			const shared = sharedLetter(meetingNames(list, declared));
+			const shared = sharedLetter(allNamesOf(list, declared));
 			if (shared !== null) this.error(`scripts/internal-names.ts: ${shared} on one object`);
 		}
-		// What a spread adds can't be read here, so it must build a type that can.
-		const declaredNames = [...declared.values()].map((type) => meetingNames(type, declared));
+		// The names a spread adds aren't visible here, so the object has to match a
+		// declared type, whose names are.
+		const declaredNames = [...declared.values()].map((type) => allNamesOf(type, declared));
 		for (const { file, names } of spreading) {
-			if (!declaredNames.some((type) => names.every((name) => type.has(name)))) {
-				this.error(`${file}: an object spread beside ${names} builds no declared type`);
+			const matches = declaredNames.some((type) => names.every((name) => type.has(name)));
+			if (names.length === 0 || !matches) {
+				this.error(`${file}: can't tell which names { ...spread, ${names} } holds`);
 			}
 		}
 	},
