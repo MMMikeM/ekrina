@@ -2,7 +2,7 @@
 
 ## Reporting a bug or asking for a feature
 
-Open an [issue](https://github.com/MMMikeM/ekrina/issues) with the field text, the query, what you got and what you expected; a failing `fuzzyMatch(text, query)` call is the most useful report there is.
+Open an [issue](https://github.com/MMMikeM/ekrina/issues) with the field text, the query, what you got and what you expected; a failing `fuzzyMatch(text, query)` call is the most useful report.
 Report a security problem privately instead, as [SECURITY.md](./SECURITY.md) describes.
 
 ## Changing the code

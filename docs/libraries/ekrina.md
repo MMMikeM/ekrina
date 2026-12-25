@@ -15,9 +15,9 @@ The columns are [the scorecard's](../benchmarks.md#scorecard).
 <!-- bench:library-ekrina-scorecard-native -->
 | Library          |  MRR | Junk | index ms | cold ms | session ms | per query |
 |------------------|-----:|-----:|---------:|--------:|-----------:|----------:|
-| Ekrina           | 0.91 |   0% |     0.17 |    3.35 |      14.01 |      0.32 |
-| Ekrina (indexed) | 0.91 |   0% |     2.13 |    1.76 |      13.34 |      0.31 |
-| Ekrina (acronym) | 0.91 |   0% |     0.19 |    3.02 |      14.30 |      0.32 |
+| Ekrina           | 0.91 |   0% |     0.17 |    3.44 |      13.21 |      0.29 |
+| Ekrina (indexed) | 0.91 |   0% |     2.15 |    1.70 |      12.78 |      0.30 |
+| Ekrina (acronym) | 0.91 |   0% |     0.19 |    3.09 |      13.55 |      0.29 |
 <!-- bench:end -->
 
 **en corpus:**
@@ -25,9 +25,9 @@ The columns are [the scorecard's](../benchmarks.md#scorecard).
 <!-- bench:library-ekrina-scorecard-en -->
 | Library          |  MRR | Junk | index ms | cold ms | session ms | per query |
 |------------------|-----:|-----:|---------:|--------:|-----------:|----------:|
-| Ekrina           | 0.92 |   0% |     0.16 |    2.99 |      12.75 |      0.29 |
-| Ekrina (indexed) | 0.92 |   0% |     1.47 |    1.81 |      11.46 |      0.24 |
-| Ekrina (acronym) | 0.92 |   0% |     0.18 |    2.73 |      12.86 |      0.28 |
+| Ekrina           | 0.92 |   0% |     0.17 |    3.20 |      12.04 |      0.25 |
+| Ekrina (indexed) | 0.92 |   0% |     1.50 |    1.78 |      10.83 |      0.24 |
+| Ekrina (acronym) | 0.92 |   0% |     0.18 |    2.83 |      11.98 |      0.24 |
 <!-- bench:end -->
 
 **emoji corpus** (quality only here; its timing is listed, unranked, in [the benchmarks](../benchmarks.md#emoji-corpus-unranked)):
@@ -49,17 +49,17 @@ The columns are [the speed tables'](../benchmarks.md#size-speed--search-type), a
 <!-- bench:library-ekrina-speed-en -->
 | Library          |   index | cold query |    total | total rel |
 |------------------|--------:|-----------:|---------:|----------:|
-| **Ekrina**       | 0.23 ms |    8.10 ms |  8.34 ms |  **100%** |
-| Ekrina (acronym) | 0.26 ms |    7.65 ms |  7.90 ms |       95% |
-| Ekrina (indexed) | 6.63 ms |    3.35 ms | 10.02 ms |      120% |
+| **Ekrina**       | 0.29 ms |    8.27 ms |  8.52 ms |  **100%** |
+| Ekrina (acronym) | 0.27 ms |    7.77 ms |  8.04 ms |       94% |
+| Ekrina (indexed) | 6.68 ms |    3.41 ms | 10.18 ms |      120% |
 <!-- bench:end -->
 
 <!-- bench:library-ekrina-batch-en -->
 | Library          |   build | first answer | session total | per query | per query rel |
 |------------------|--------:|-------------:|--------------:|----------:|--------------:|
-| **Ekrina**       | 0.23 ms |      8.55 ms |      48.14 ms |   1.64 ms |      **100%** |
-| Ekrina (acronym) | 0.26 ms |     10.24 ms |      49.60 ms |   1.63 ms |           99% |
-| Ekrina (indexed) | 6.63 ms |      4.47 ms |      40.84 ms |   1.24 ms |           76% |
+| **Ekrina**       | 0.29 ms |      9.14 ms |      46.22 ms |   1.53 ms |      **100%** |
+| Ekrina (acronym) | 0.27 ms |     10.72 ms |      46.73 ms |   1.49 ms |           97% |
+| Ekrina (indexed) | 6.68 ms |      4.56 ms |      37.05 ms |   1.08 ms |           70% |
 <!-- bench:end -->
 
 **native corpus:**
@@ -67,17 +67,17 @@ The columns are [the speed tables'](../benchmarks.md#size-speed--search-type), a
 <!-- bench:library-ekrina-speed-native -->
 | Library          |   index | cold query |    total | total rel |
 |------------------|--------:|-----------:|---------:|----------:|
-| **Ekrina**       | 0.23 ms |    9.94 ms | 10.19 ms |  **100%** |
-| Ekrina (acronym) | 0.25 ms |    9.36 ms |  9.63 ms |       94% |
-| Ekrina (indexed) | 8.53 ms |    3.66 ms | 12.35 ms |      121% |
+| **Ekrina**       | 0.23 ms |   10.02 ms | 10.27 ms |  **100%** |
+| Ekrina (acronym) | 0.26 ms |    9.40 ms |  9.68 ms |       94% |
+| Ekrina (indexed) | 8.59 ms |    3.70 ms | 12.35 ms |      120% |
 <!-- bench:end -->
 
 <!-- bench:library-ekrina-batch-native -->
 | Library          |   build | first answer | session total | per query | per query rel |
 |------------------|--------:|-------------:|--------------:|----------:|--------------:|
-| **Ekrina**       | 0.23 ms |      9.75 ms |      56.79 ms |   1.96 ms |      **100%** |
-| Ekrina (acronym) | 0.25 ms |     11.84 ms |      59.27 ms |   1.97 ms |          101% |
-| Ekrina (indexed) | 8.53 ms |      4.98 ms |      47.88 ms |   1.43 ms |           73% |
+| **Ekrina**       | 0.23 ms |      9.83 ms |      55.01 ms |   1.87 ms |      **100%** |
+| Ekrina (acronym) | 0.26 ms |     11.76 ms |      56.50 ms |   1.85 ms |           99% |
+| Ekrina (indexed) | 8.59 ms |      4.98 ms |      44.91 ms |   1.31 ms |           70% |
 <!-- bench:end -->
 
 ## Match quality, by query family

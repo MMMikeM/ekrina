@@ -62,8 +62,8 @@ What breaks is the seven names below, what a result holds, and the same query re
   - the share of unanswerable queries answered stays at zero on every corpus.
 
   A query with ten or more literal matches skips these corrections entirely (docs/performance.md).
-  The bundle grows from ~6.4 kB to ~8.6 kB gzipped (esbuild, tree-shaken to `createSearcher`), and these corrections are most of it.
-  The build mangles internal property names, which takes ~0.3 kB off, and duplicated paths are merged into one.
+  The bundle grows from ~6.4 kB to ~8.2 kB gzipped (esbuild, tree-shaken to `createSearcher`), and these corrections are most of it.
+  The build mangles internal property names, which takes ~0.4 kB off, and duplicated paths are merged into one.
   Every result is unchanged, checked over 46,320 compared result lists and all 702 MRR cells.
 
 - **Searching is faster than 1.1.2, corrections included, and holds about as much.**
@@ -82,10 +82,10 @@ What breaks is the seven names below, what a result holds, and the same query re
   A list in a non-Latin script is the exception.
   Its letters share two of the mask's classes, so the corrections read most of such a list: a warm pass of 24 queries over 10k Cyrillic items takes about 35 ms against 30 ms for 1.1.2, while answering 22 of them rather than 19 (`BENCH_REPEAT=1 vpr bench:test`, `bench/non-latin.test.ts`).
 
-  Against the 1.1.2 run in `bench/results.json`'s history:
-  - a query takes 43–45% less once a searcher is warm (0.54–0.64 → 0.31–0.35 ms at 10k);
-  - the 24 queries of a 100k session take 11–18% less, and a first answer 6–45% less;
-  - a 100k searcher holds 1.18 MB rather than 1.94 MB until its first query, and up to 0.3 MB more once it has answered three.
+  Against `ekrina@1.1.2` measured beside it (`vpr bench --scope=native --runs=3`, `--scope=en-10k` and `vpr bench --memory`):
+  - a query takes 58–59% less once a searcher is warm (0.62–0.71 → 0.26–0.29 ms at 10k);
+  - the 24 queries of a native 100k session take 20% less (78.7 → 63.0 ms), and a first answer 8% less;
+  - a 100k searcher holds 1.18 MB rather than 1.94 MB until its first query, and 0.4–0.7 MB more once it has answered three.
 
 - **A fuzzy chain enters a later word only at its start.**
   `prow` no longer matches "mobile **p**hone with ar**row**", while "**p**erson **row**ing boat", `vsc` and initials such as `tfts` still match; inside one word a piece may still start mid-word.

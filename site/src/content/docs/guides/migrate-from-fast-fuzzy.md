@@ -39,7 +39,8 @@ Behavioural differences:
 
 - **Lower scores are better.**
   fast-fuzzy scores 1 for a perfect match; Ekrina scores 0, and every match of the text as typed is at or below `SCORES.CONTAINS` (2) ([Scores and tiers](/how-it-works/scores/)).
-  There is no `threshold`, so filter on `score` or `tier` instead.
+  There is no `threshold`.
+  Filter on `score` or `tier` instead.
 - **One span becomes a list of ranges.**
   fast-fuzzy's `match` is the single stretch of the text closest to the query, which can hold letters the query doesn't: `oen` on "Open Recent" is `{ index: 1, length: 3 }`, the "pen".
   Ekrina returns the letters that matched, one range per piece: `[[0, 0], [2, 3]]`.

@@ -32,9 +32,9 @@ The columns are [the scorecard's](../benchmarks.md#scorecard).
 <!-- bench:library-fuse-scorecard-native -->
 | Library             |  MRR | Junk | index ms | cold ms | session ms | per query |
 |---------------------|-----:|-----:|---------:|--------:|-----------:|----------:|
-| **Fuse.js (tuned)** | 0.76 |  47% |     1.11 |   14.98 |     278.14 |     10.92 |
-| Fuse.js (all opts)  | 0.75 |  91% |     1.11 |   17.86 |     351.03 |     13.82 |
-| Fuse.js             | 0.72 |  99% |     1.09 |   15.29 |     396.44 |     15.91 |
+| **Fuse.js (tuned)** | 0.76 |  47% |     1.13 |   15.38 |     281.39 |     11.04 |
+| Fuse.js (all opts)  | 0.75 |  91% |     1.12 |   18.14 |     357.00 |     14.05 |
+| Fuse.js             | 0.72 |  99% |     1.12 |   15.68 |     398.59 |     15.99 |
 <!-- bench:end -->
 
 **en corpus:**
@@ -42,9 +42,9 @@ The columns are [the scorecard's](../benchmarks.md#scorecard).
 <!-- bench:library-fuse-scorecard-en -->
 | Library             |  MRR | Junk | index ms | cold ms | session ms | per query |
 |---------------------|-----:|-----:|---------:|--------:|-----------:|----------:|
-| **Fuse.js (tuned)** | 0.76 |  46% |     1.06 |   13.59 |     239.56 |      9.36 |
-| Fuse.js (all opts)  | 0.76 |  95% |     1.06 |   15.92 |     304.97 |     11.96 |
-| Fuse.js             | 0.72 | 100% |     1.05 |   13.43 |     323.61 |     12.94 |
+| **Fuse.js (tuned)** | 0.76 |  46% |     1.06 |   14.17 |     246.62 |      9.64 |
+| Fuse.js (all opts)  | 0.76 |  95% |     1.07 |   16.38 |     311.62 |     12.22 |
+| Fuse.js             | 0.72 | 100% |     1.09 |   13.91 |     335.79 |     13.42 |
 <!-- bench:end -->
 
 **emoji corpus** (quality only here; its timing is listed, unranked, in [the benchmarks](../benchmarks.md#emoji-corpus-unranked)):
@@ -67,19 +67,19 @@ The native tables list only the configurations that fold diacritics, so base Fus
 <!-- bench:library-fuse-speed-en -->
 | Library            |   index | cold query |     total | total rel |
 |--------------------|--------:|-----------:|----------:|----------:|
-| **Ekrina**         | 0.23 ms |    8.10 ms |   8.34 ms |  **100%** |
-| Fuse.js            | 4.92 ms |  108.36 ms | 113.23 ms |     1357% |
-| Fuse.js (all opts) | 4.88 ms |  126.22 ms | 131.11 ms |     1572% |
-| Fuse.js (tuned)    | 4.93 ms |  100.15 ms | 105.01 ms |     1259% |
+| **Ekrina**         | 0.29 ms |    8.27 ms |   8.52 ms |  **100%** |
+| Fuse.js            | 4.99 ms |  110.11 ms | 115.06 ms |     1351% |
+| Fuse.js (all opts) | 5.00 ms |  127.42 ms | 132.38 ms |     1555% |
+| Fuse.js (tuned)    | 5.00 ms |  102.45 ms | 107.39 ms |     1261% |
 <!-- bench:end -->
 
 <!-- bench:library-fuse-batch-en -->
 | Library            |   build | first answer | session total | per query | per query rel |
 |--------------------|--------:|-------------:|--------------:|----------:|--------------:|
-| **Ekrina**         | 0.23 ms |      8.55 ms |      48.14 ms |   1.64 ms |      **100%** |
-| Fuse.js            | 4.92 ms |     87.46 ms |    3293.28 ms | 133.43 ms |         8124% |
-| Fuse.js (all opts) | 4.88 ms |    131.07 ms |    3043.51 ms | 121.19 ms |         7378% |
-| Fuse.js (tuned)    | 4.93 ms |    102.14 ms |    2417.26 ms |  96.18 ms |         5856% |
+| **Ekrina**         | 0.29 ms |      9.14 ms |      46.22 ms |   1.53 ms |      **100%** |
+| Fuse.js            | 4.99 ms |     90.18 ms |    3333.15 ms | 134.89 ms |         8798% |
+| Fuse.js (all opts) | 5.00 ms |    137.84 ms |    3041.51 ms | 120.75 ms |         7876% |
+| Fuse.js (tuned)    | 5.00 ms |    104.66 ms |    2444.11 ms |  97.29 ms |         6346% |
 <!-- bench:end -->
 
 **native corpus:**
@@ -87,17 +87,17 @@ The native tables list only the configurations that fold diacritics, so base Fus
 <!-- bench:library-fuse-speed-native -->
 | Library            |   index | cold query |     total | total rel |
 |--------------------|--------:|-----------:|----------:|----------:|
-| **Ekrina**         | 0.23 ms |    9.94 ms |  10.19 ms |  **100%** |
-| Fuse.js (all opts) | 5.35 ms |  142.40 ms | 147.68 ms |     1450% |
-| Fuse.js (tuned)    | 5.38 ms |  113.15 ms | 118.45 ms |     1163% |
+| **Ekrina**         | 0.23 ms |   10.02 ms |  10.27 ms |  **100%** |
+| Fuse.js (all opts) | 5.34 ms |  141.98 ms | 147.27 ms |     1434% |
+| Fuse.js (tuned)    | 5.29 ms |  114.26 ms | 119.61 ms |     1165% |
 <!-- bench:end -->
 
 <!-- bench:library-fuse-batch-native -->
 | Library            |   build | first answer | session total | per query | per query rel |
 |--------------------|--------:|-------------:|--------------:|----------:|--------------:|
-| **Ekrina**         | 0.23 ms |      9.75 ms |      56.79 ms |   1.96 ms |      **100%** |
-| Fuse.js (all opts) | 5.35 ms |    149.48 ms |    3579.04 ms | 142.68 ms |         7292% |
-| Fuse.js (tuned)    | 5.38 ms |    114.78 ms |    2788.46 ms | 111.18 ms |         5682% |
+| **Ekrina**         | 0.23 ms |      9.83 ms |      55.01 ms |   1.87 ms |      **100%** |
+| Fuse.js (all opts) | 5.34 ms |    147.51 ms |    3536.48 ms | 140.89 ms |         7544% |
+| Fuse.js (tuned)    | 5.29 ms |    113.43 ms |    2759.18 ms | 109.85 ms |         5882% |
 <!-- bench:end -->
 
 ## Match quality, by query family

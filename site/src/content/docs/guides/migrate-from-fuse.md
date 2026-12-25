@@ -66,7 +66,7 @@ Behavioural differences:
   Fuse's `weight` raises a key; Ekrina's `demoteBy` is added to every score a field produces, so it lowers one.
   With `demoteBy: SCORES.CONTAINS`, the body's best hit ranks level with a title that contains the query.
 - **No `add`, `remove` or `setCollection`.**
-  A searcher is built over one list, so when the list changes, create a new one.
+  When the list changes, create a new searcher.
   The constructor does no work up front, so a new searcher takes little time to create, and the work starts on its first query ([build time](/benchmarks/#build-time)).
 - **No `isCaseSensitive`, `ignoreDiacritics` or `shouldSort`.**
   Ekrina always ignores case, folds accents, and sorts best first.

@@ -5,8 +5,7 @@ sidebar:
   order: 2
 ---
 
-Ekrina corrects a query only when the query as typed comes up short.
-A correction is a guess at what was meant, so it is the fallback.
+Ekrina corrects a query only when the query as typed comes up short, because a correction is a guess at what was meant.
 
 ## What counts as a mistake
 
@@ -36,8 +35,8 @@ It is not general edit distance, which keeps it small and fast.
 
 - **Few matches as typed.**
   Corrections are tried while fewer than ten items match the query as typed, or fewer than `limit` when that is smaller.
-  Past that, a correction would come after ten matches of the query as typed, so none is computed.
-  So the same typo can be corrected in a short list and left alone in a long one, where enough items match it as typed.
+  Past that, a correction would come after ten matches of the query as typed, and none is computed.
+  That is why the same typo can be corrected in a short list and left alone in a long one, where enough items match it as typed.
 - **Short queries.**
   A query under five characters is corrected only when no item matches it at all, not even fuzzily, and a wrong letter is tried last, once a swap or a sparse word has found nothing: `tahn` reads as "Than", not "Taha".
   The exceptions are a word typed sparsely, read while fewer than ten items match as typed, as a longer query is, and a swap in a four-letter word, undone when no item contains it literally, even if some match it fuzzily.

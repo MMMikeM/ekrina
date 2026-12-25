@@ -34,7 +34,8 @@ Behavioural differences:
 - **`matches` became `fields`, keyed by name, and carries more than ranges.**
   microfuzz returns `Array<HighlightRanges | null>`, one entry per `getText` string.
   Ekrina's `fields` holds each named field that matched, with its `ranges`, its `tier` and the `text` they index; a field that didn't match is absent.
-  The result itself carries the best field's `tier`, `ranges` and `text`, and its name in `field`, so a single-field search reads `result.ranges` with no `fields` at all.
+  The result itself carries the best field's `tier`, `ranges` and `text`, and its name in `field`.
+  A single-field search reads `result.ranges` with no `fields` at all.
   The `[start, end]` inclusive convention is unchanged, so an existing highlight helper keeps working once it reads `.ranges`.
 - **Scores.**
   microfuzz documents its values as "not an API contract, can change between releases"; the shared tiers happen to agree today.
@@ -46,9 +47,9 @@ Behavioural differences:
 - **Typo correction.**
   On the same queries microfuzz scores {/* bench:{{ span(lowest("scorecard-en+scorecard-native+scorecard-emoji", "@nozbe/microfuzz", "MRR"), highest("scorecard-en+scorecard-native+scorecard-emoji", "@nozbe/microfuzz", "MRR"), 2) }} */}0.40–0.47{/* bench:end */} MRR and Ekrina {/* bench:{{ span(lowest("scorecard-en+scorecard-native+scorecard-emoji", "Ekrina", "MRR"), highest("scorecard-en+scorecard-native+scorecard-emoji", "Ekrina", "MRR"), 2) }} */}0.91–0.92{/* bench:end */} ([the scorecard](/benchmarks/#scorecard)).
 - **`normalizeText` is `normaliseText`.**
-  EU spelling across the public surface, `splitWords` and `normaliseText` included.
+  EU spelling across the whole API, `splitWords` and `normaliseText` included.
 - **No React hook.**
-  microfuzz ships `useFuzzySearchList`; Ekrina doesn't, because the searcher is already the memo boundary.
+  microfuzz ships `useFuzzySearchList`; Ekrina doesn't, because the searcher already holds the cache.
   `useMemo(() => createSearcher(list, selectField), [list])` gives you the same caching, and the list of results is a second `useMemo` on the query.
 
 Ekrina is {bench.gzipOf("ekrina")} gzip against microfuzz's {bench.gzipOf("@nozbe/microfuzz")}, and adds an ESM build to microfuzz's CJS-only one.

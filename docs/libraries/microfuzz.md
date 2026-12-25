@@ -16,8 +16,8 @@ The columns are [the scorecard's](../benchmarks.md#scorecard).
 <!-- bench:library-microfuzz-scorecard-native -->
 | Library                     |  MRR | Junk | index ms | cold ms | session ms | per query |
 |-----------------------------|-----:|-----:|---------:|--------:|-----------:|----------:|
-| **@nozbe/microfuzz**        | 0.41 |   7% |     4.50 |    2.97 |      39.55 |      1.33 |
-| @nozbe/microfuzz (all opts) | 0.41 |   7% |     4.59 |    2.96 |      40.08 |      1.34 |
+| **@nozbe/microfuzz**        | 0.41 |   7% |     4.75 |    3.29 |      40.81 |      1.36 |
+| @nozbe/microfuzz (all opts) | 0.41 |   7% |     4.77 |    3.16 |      40.77 |      1.36 |
 <!-- bench:end -->
 
 **en corpus:**
@@ -25,8 +25,8 @@ The columns are [the scorecard's](../benchmarks.md#scorecard).
 <!-- bench:library-microfuzz-scorecard-en -->
 | Library                     |  MRR | Junk | index ms | cold ms | session ms | per query |
 |-----------------------------|-----:|-----:|---------:|--------:|-----------:|----------:|
-| **@nozbe/microfuzz**        | 0.40 |   3% |     4.21 |    2.86 |      37.36 |      1.25 |
-| @nozbe/microfuzz (all opts) | 0.40 |   3% |     4.21 |    2.89 |      37.18 |      1.25 |
+| **@nozbe/microfuzz**        | 0.40 |   3% |     4.32 |    3.22 |      38.39 |      1.28 |
+| @nozbe/microfuzz (all opts) | 0.40 |   3% |     4.42 |    3.15 |      38.91 |      1.30 |
 <!-- bench:end -->
 
 **emoji corpus** (quality only here; its timing is listed, unranked, in [the benchmarks](../benchmarks.md#emoji-corpus-unranked)):
@@ -47,17 +47,17 @@ The columns are [the speed tables'](../benchmarks.md#size-speed--search-type), a
 <!-- bench:library-microfuzz-speed-en -->
 | Library                     |    index | cold query |    total | total rel |
 |-----------------------------|---------:|-----------:|---------:|----------:|
-| **Ekrina**                  |  0.23 ms |    8.10 ms |  8.34 ms |  **100%** |
-| @nozbe/microfuzz            | 48.59 ms |   16.54 ms | 65.41 ms |      784% |
-| @nozbe/microfuzz (all opts) | 48.81 ms |   16.66 ms | 66.19 ms |      793% |
+| **Ekrina**                  |  0.29 ms |    8.27 ms |  8.52 ms |  **100%** |
+| @nozbe/microfuzz            | 50.36 ms |   17.40 ms | 68.43 ms |      804% |
+| @nozbe/microfuzz (all opts) | 51.78 ms |   17.19 ms | 68.16 ms |      800% |
 <!-- bench:end -->
 
 <!-- bench:library-microfuzz-batch-en -->
 | Library                     |    build | first answer | session total | per query | per query rel |
 |-----------------------------|---------:|-------------:|--------------:|----------:|--------------:|
-| **Ekrina**                  |  0.23 ms |      8.55 ms |      48.14 ms |   1.64 ms |      **100%** |
-| @nozbe/microfuzz            | 48.59 ms |     21.25 ms |     337.63 ms |  11.16 ms |          679% |
-| @nozbe/microfuzz (all opts) | 48.81 ms |     21.23 ms |     338.58 ms |  11.19 ms |          681% |
+| **Ekrina**                  |  0.29 ms |      9.14 ms |      46.22 ms |   1.53 ms |      **100%** |
+| @nozbe/microfuzz            | 50.36 ms |     22.48 ms |     341.30 ms |  11.19 ms |          730% |
+| @nozbe/microfuzz (all opts) | 51.78 ms |     22.43 ms |     352.53 ms |  11.59 ms |          756% |
 <!-- bench:end -->
 
 **native corpus:**
@@ -65,17 +65,17 @@ The columns are [the speed tables'](../benchmarks.md#size-speed--search-type), a
 <!-- bench:library-microfuzz-speed-native -->
 | Library                     |    index | cold query |    total | total rel |
 |-----------------------------|---------:|-----------:|---------:|----------:|
-| **Ekrina**                  |  0.23 ms |    9.94 ms | 10.19 ms |  **100%** |
-| @nozbe/microfuzz            | 51.83 ms |   18.51 ms | 70.90 ms |      696% |
-| @nozbe/microfuzz (all opts) | 51.90 ms |   18.42 ms | 70.83 ms |      695% |
+| **Ekrina**                  |  0.23 ms |   10.02 ms | 10.27 ms |  **100%** |
+| @nozbe/microfuzz            | 53.58 ms |   19.02 ms | 72.44 ms |      705% |
+| @nozbe/microfuzz (all opts) | 53.37 ms |   18.92 ms | 72.49 ms |      706% |
 <!-- bench:end -->
 
 <!-- bench:library-microfuzz-batch-native -->
 | Library                     |    build | first answer | session total | per query | per query rel |
 |-----------------------------|---------:|-------------:|--------------:|----------:|--------------:|
-| **Ekrina**                  |  0.23 ms |      9.75 ms |      56.79 ms |   1.96 ms |      **100%** |
-| @nozbe/microfuzz            | 51.83 ms |     21.46 ms |     363.84 ms |  12.11 ms |          619% |
-| @nozbe/microfuzz (all opts) | 51.90 ms |     21.43 ms |     366.44 ms |  12.21 ms |          624% |
+| **Ekrina**                  |  0.23 ms |      9.83 ms |      55.01 ms |   1.87 ms |      **100%** |
+| @nozbe/microfuzz            | 53.58 ms |     21.78 ms |     367.35 ms |  12.17 ms |          651% |
+| @nozbe/microfuzz (all opts) | 53.37 ms |     21.70 ms |     365.99 ms |  12.11 ms |          648% |
 <!-- bench:end -->
 
 ## Match quality, by query family

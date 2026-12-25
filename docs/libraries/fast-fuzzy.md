@@ -16,8 +16,8 @@ The columns are [the scorecard's](../benchmarks.md#scorecard).
 <!-- bench:library-fast-fuzzy-scorecard-native -->
 | Library               |  MRR | Junk | index ms | cold ms | session ms | per query |
 |-----------------------|-----:|-----:|---------:|--------:|-----------:|----------:|
-| **fast-fuzzy**        | 0.81 |  24% |    27.86 |   14.06 |     148.57 |      4.41 |
-| fast-fuzzy (all opts) | 0.81 |  24% |    27.78 |   14.96 |     147.39 |      4.35 |
+| **fast-fuzzy**        | 0.81 |  24% |    29.33 |   14.52 |     150.73 |      4.39 |
+| fast-fuzzy (all opts) | 0.81 |  24% |    29.34 |   14.55 |     149.77 |      4.39 |
 <!-- bench:end -->
 
 **en corpus:**
@@ -25,8 +25,8 @@ The columns are [the scorecard's](../benchmarks.md#scorecard).
 <!-- bench:library-fast-fuzzy-scorecard-en -->
 | Library               |  MRR | Junk | index ms | cold ms | session ms | per query |
 |-----------------------|-----:|-----:|---------:|--------:|-----------:|----------:|
-| **fast-fuzzy**        | 0.80 |  26% |    24.00 |   18.78 |     143.55 |      4.13 |
-| fast-fuzzy (all opts) | 0.80 |  26% |    24.05 |   18.99 |     139.78 |      4.02 |
+| **fast-fuzzy**        | 0.80 |  26% |    26.15 |   20.57 |     149.96 |      4.34 |
+| fast-fuzzy (all opts) | 0.80 |  26% |    26.14 |   20.16 |     151.96 |      4.34 |
 <!-- bench:end -->
 
 **emoji corpus** (quality only here; its timing is listed, unranked, in [the benchmarks](../benchmarks.md#emoji-corpus-unranked)):
@@ -48,17 +48,17 @@ Only the en corpus is shown, because the native tables list only configurations 
 <!-- bench:library-fast-fuzzy-speed-en -->
 | Library               |     index | cold query |     total | total rel |
 |-----------------------|----------:|-----------:|----------:|----------:|
-| **Ekrina**            |   0.23 ms |    8.10 ms |   8.34 ms |  **100%** |
-| fast-fuzzy            | 218.34 ms |   75.56 ms | 294.08 ms |     3525% |
-| fast-fuzzy (all opts) | 218.28 ms |   77.34 ms | 298.87 ms |     3583% |
+| **Ekrina**            |   0.29 ms |    8.27 ms |   8.52 ms |  **100%** |
+| fast-fuzzy            | 255.48 ms |   79.14 ms | 329.29 ms |     3867% |
+| fast-fuzzy (all opts) | 230.19 ms |   88.13 ms | 331.86 ms |     3897% |
 <!-- bench:end -->
 
 <!-- bench:library-fast-fuzzy-batch-en -->
 | Library               |     build | first answer | session total | per query | per query rel |
 |-----------------------|----------:|-------------:|--------------:|----------:|--------------:|
-| **Ekrina**            |   0.23 ms |      8.55 ms |      48.14 ms |   1.64 ms |      **100%** |
-| fast-fuzzy            | 218.34 ms |     85.54 ms |    1199.20 ms |  37.30 ms |         2271% |
-| fast-fuzzy (all opts) | 218.28 ms |     92.06 ms |    1208.96 ms |  37.43 ms |         2279% |
+| **Ekrina**            |   0.29 ms |      9.14 ms |      46.22 ms |   1.53 ms |      **100%** |
+| fast-fuzzy            | 255.48 ms |     86.80 ms |    1258.75 ms |  38.62 ms |         2519% |
+| fast-fuzzy (all opts) | 230.19 ms |     93.45 ms |    1269.00 ms |  39.40 ms |         2570% |
 <!-- bench:end -->
 
 ## Match quality, by query family

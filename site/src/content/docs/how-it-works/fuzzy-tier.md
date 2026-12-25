@@ -19,7 +19,6 @@ The fuzzy tier is always on, with no strategy knob, and it only accepts pieces t
   In "Open the command palette", `oc` matches "**O**pen the **c**ommand", 2 letters in a stretch of 10, but `ocp` doesn't, since "**O**pen the **c**ommand **p**" is 3 letters in 18.
   A long enough document has the letters of almost any word somewhere, and this floor is what holds fuzzy matches of absent words to about <!-- bench:{{ pct(div(n("longtext", "16384", "fuzzy junk"), 100)) }} -->1%<!-- bench:end --> on real text.
 
-Anything the fuzzy tier refuses either matched a better tier already or wasn't worth showing.
 To keep only matches of the text as typed, filter with `isLiteral`, or to `score <= SCORES.CONTAINS` on a field without `demoteBy`.
 
 ## In long text

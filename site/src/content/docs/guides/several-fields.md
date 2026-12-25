@@ -37,7 +37,8 @@ search("ban");
 ```
 
 `tier`, `ranges` and `text` describe the best field's match, so highlighting `text` at `ranges` works whichever field it was.
-`fields` holds every field that matched, under its name, fuzzy and corrected matches included, so you can highlight a title and a body at once; a field that didn't match is absent.
+`fields` holds every field that matched, under its name, fuzzy and corrected matches included, and a field that didn't match is absent.
+That lets you highlight a title and a body at once.
 An item's `score` is its best field's, and on a tie the field whose match ends on a word boundary wins, then the one named first.
 
 A field can't be named `selectField`, which marks a lone spec, or like an integer, since JavaScript orders those keys before the others and so would reorder the tie.
@@ -64,7 +65,7 @@ const people = createSearcher(staff, {
 people("gh"); // "Grace Hopper", field "name", tier "acronym"
 ```
 
-Turn it on for names and titles people abbreviate, and leave it off for long text, where almost any short query is somebody's initials.
+Turn it on for names and titles people abbreviate, and leave it off for long text, where almost any short query matches some run of word initials.
 A single field takes the same spec on its own, `createSearcher(countries, { selectField: (c) => c.name, acronym: true })`, and its results name no field.
 
 ## A missing field

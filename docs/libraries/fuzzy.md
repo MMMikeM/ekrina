@@ -16,8 +16,8 @@ The columns are [the scorecard's](../benchmarks.md#scorecard).
 <!-- bench:library-fuzzy-scorecard-native -->
 | Library          |  MRR | Junk | index ms | cold ms | session ms | per query |
 |------------------|-----:|-----:|---------:|--------:|-----------:|----------:|
-| **fuzzy**        | 0.30 |   7% |     0.03 |    1.83 |      37.96 |      1.50 |
-| fuzzy (all opts) | 0.30 |   7% |     0.03 |    1.90 |      39.50 |      1.56 |
+| **fuzzy**        | 0.30 |   7% |     0.03 |    1.86 |      38.29 |      1.51 |
+| fuzzy (all opts) | 0.30 |   7% |     0.03 |    1.93 |      39.98 |      1.58 |
 <!-- bench:end -->
 
 **en corpus:**
@@ -25,8 +25,8 @@ The columns are [the scorecard's](../benchmarks.md#scorecard).
 <!-- bench:library-fuzzy-scorecard-en -->
 | Library          |  MRR | Junk | index ms | cold ms | session ms | per query |
 |------------------|-----:|-----:|---------:|--------:|-----------:|----------:|
-| **fuzzy**        | 0.29 |   3% |     0.03 |    1.67 |      34.52 |      1.36 |
-| fuzzy (all opts) | 0.29 |   3% |     0.03 |    1.72 |      36.17 |      1.43 |
+| **fuzzy**        | 0.29 |   3% |     0.04 |    1.71 |      35.42 |      1.40 |
+| fuzzy (all opts) | 0.29 |   3% |     0.03 |    1.78 |      37.18 |      1.47 |
 <!-- bench:end -->
 
 **emoji corpus** (quality only here; its timing is listed, unranked, in [the benchmarks](../benchmarks.md#emoji-corpus-unranked)):
@@ -48,17 +48,17 @@ Only the en corpus is shown, because the native tables list only configurations 
 <!-- bench:library-fuzzy-speed-en -->
 | Library          |   index | cold query |    total | total rel |
 |------------------|--------:|-----------:|---------:|----------:|
-| **Ekrina**       | 0.23 ms |    8.10 ms |  8.34 ms |  **100%** |
-| fuzzy            | 0.03 ms |   13.57 ms | 13.60 ms |      163% |
-| fuzzy (all opts) | 0.03 ms |   13.99 ms | 14.02 ms |      168% |
+| **Ekrina**       | 0.29 ms |    8.27 ms |  8.52 ms |  **100%** |
+| fuzzy            | 0.04 ms |   13.84 ms | 13.88 ms |      163% |
+| fuzzy (all opts) | 0.04 ms |   14.36 ms | 14.40 ms |      169% |
 <!-- bench:end -->
 
 <!-- bench:library-fuzzy-batch-en -->
 | Library          |   build | first answer | session total | per query | per query rel |
 |------------------|--------:|-------------:|--------------:|----------:|--------------:|
-| **Ekrina**       | 0.23 ms |      8.55 ms |      48.14 ms |   1.64 ms |      **100%** |
-| fuzzy            | 0.03 ms |     15.72 ms |     329.25 ms |  13.06 ms |          795% |
-| fuzzy (all opts) | 0.03 ms |     16.83 ms |     345.87 ms |  13.71 ms |          835% |
+| **Ekrina**       | 0.29 ms |      9.14 ms |      46.22 ms |   1.53 ms |      **100%** |
+| fuzzy            | 0.04 ms |     16.14 ms |     332.51 ms |  13.18 ms |          860% |
+| fuzzy (all opts) | 0.04 ms |     17.19 ms |     365.28 ms |  14.50 ms |          946% |
 <!-- bench:end -->
 
 ## Match quality, by query family

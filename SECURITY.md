@@ -10,7 +10,7 @@ Fixes land in the latest 2.x release; older versions are not patched.
 - It has no runtime dependencies and no install scripts, so installing it runs nothing.
 - It does no I/O: no network, no file system, and no globals beyond ES2022, which `tsconfig.json` enforces.
   It reads the strings you pass and returns results.
-- Queries are escaped before they become regular expressions, so a query cannot inject regex syntax.
+- Queries are escaped before they become regular expressions.
 
 ## Releases
 
@@ -30,9 +30,11 @@ CI runs `pnpm audit` over the development dependencies, CodeQL on every pull req
 
 ## Running time on hostile input
 
-The query is the input a caller usually doesn't control, so ekrina bounds it: a query is matched on its first 256 characters, and one holding a word over 64 characters is never corrected for typos.
-[`test/hostile-text.test.ts`](./test/hostile-text.test.ts) holds the query shapes that threw, hung or ran for seconds before 1.1.2 (very long words, phrases with very long or many repeated words, thousands of distinct characters) and requires each to answer quickly without throwing.
+The query is the input a caller usually doesn't control.
+A query is matched on its first 256 characters, and one holding a word over 64 characters is never corrected for typos.
+[`test/hostile-text.test.ts`](./test/hostile-text.test.ts) holds the queries that threw, hung or ran for seconds before 1.1.2 (very long words, phrases with very long or many repeated words, thousands of distinct characters) and requires each to answer quickly without throwing.
 
 The list's text is the implementer's own, and its running time grows with its length.
 Text longer than 256 characters is gated by one linear scan, and the same test file holds crafted texts that took seconds in 1.0.0 and now run in linear time; shorter text goes through a regular expression whose worst case is quadratic in its length, which 256 characters keeps small.
-The gate is what that bounds, not matching as a whole: an item's own text can still make a typo correction take more than linear time, so a list built from untrusted long text should be capped by the caller.
+That linear bound covers the gate only.
+An item's own text can still make a typo correction take more than linear time, so a list built from untrusted long text should be capped by the caller.

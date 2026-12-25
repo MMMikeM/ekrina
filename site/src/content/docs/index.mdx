@@ -42,9 +42,10 @@ search("qxzwkv");
 
 Every match says how it matched.
 `tier` names the kind of match, from `exact` down to `fuzzy` and `corrected`, so you can rank, filter or label results without decoding a number.
-`ranges` are the characters to highlight, as inclusive `[start, end]` pairs of UTF-16 indices into `text`, the string you passed in, accents and casing included, so a range's text is `text.slice(start, end + 1)`.
+`ranges` are the characters to highlight, as inclusive `[start, end]` pairs of UTF-16 indices into `text`, the string you passed in, accents and casing included.
+A range's text is `text.slice(start, end + 1)`.
 They are inclusive because Fuse.js and microfuzz ranges are, so a highlight helper written for either keeps working.
-A correction carries the query it fixed, which is your "Showing results for recent" in one line.
+A correction carries the query it fixed, which is the text for a "Showing results for recent" notice.
 
 Lower scores are better, as in Fuse.js and microfuzz, while match-sorter, fuzzysort and fast-fuzzy rank higher scores first.
 Any score up to `SCORES.CONTAINS` means the query matched as typed, and a correction always scores above that, so a real match is never outranked by a guess.
@@ -64,7 +65,8 @@ Any score up to `SCORES.CONTAINS` means the query matched as typed, and a correc
 | `user open`   | Preferences: **Open User** Settings | every word, in any order     |
 
 Every word of the query has to match.
-A query with one word the item lacks returns nothing, so for an OR-style search, split the query yourself.
+A query with one word the item lacks returns nothing.
+For an OR-style search, split the query yourself.
 
 [What it corrects](/how-it-works/corrections/) has every rule, and [the fuzzy tier](/how-it-works/fuzzy-tier/) says which pieces count.
 

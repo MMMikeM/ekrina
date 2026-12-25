@@ -17,7 +17,7 @@ input.addEventListener("input", () =>
 );
 ```
 
-Creating it reads nothing, so over 100,000 items it takes about {bench.at100k.createMs} ms.
+Creating it reads nothing, and over 100,000 items it takes about {bench.at100k.createMs} ms.
 Each item is prepared the first time a query matches it, so the work spreads over the first few keystrokes and is never repeated.
 When the list changes, create a new searcher; it takes as little time as the first one.
 
@@ -55,7 +55,8 @@ requestIdleCallback(() => search.buildIndex());
 
 Over 100,000 items it takes {bench.at100k.buildIndexMs} ms, and a session of 24 queries then takes {bench.at100k.sessionIndexedMs} ms instead of {bench.at100k.sessionMs}.
 Results are identical either way.
-A searcher that answers one query and is thrown away gains nothing from `buildIndex()`: over 10,000 items it comes out level or a little slower, and over 100,000 building the index makes that one search take a sixth to a fifth longer, so leave that one lazy.
+A searcher that answers one query and is thrown away gains nothing from `buildIndex()`.
+Over 10,000 items it comes out level or a little slower, and over 100,000 building the index makes that one search take a sixth to a fifth longer, so leave that one lazy.
 
 ## Text in other scripts
 
