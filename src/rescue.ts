@@ -240,7 +240,10 @@ const scoreEnumeratedVariants = (
 ): MatchResult | null => {
 	let best: MatchResult | null = null;
 	for (const variant of subject.variants) {
-		if (variant.normalised.length < subject.queryText.length && subject.queryText.length < fieldFloor)
+		if (
+			variant.normalised.length < subject.queryText.length &&
+			subject.queryText.length < fieldFloor
+		)
 			continue;
 		if ((variant.requiredMask & rescue.missingClasses) !== 0) continue;
 		if (!rescue.normalisedField.includes(variant.normalised)) continue;

@@ -281,7 +281,9 @@ const phraseReadings = (prepared: PreparedQuery, joined: string, competing: bool
 	if (!competing && (correctable || rejoinable)) {
 		// A phrase word under five letters is never corrected, so its pairs all
 		// occur; the rest lose at most what the edits break.
-		const short = queryPairs(queryWords.filter((word) => word.length < MIN_PHRASE_CORRECTION_LENGTH));
+		const short = queryPairs(
+			queryWords.filter((word) => word.length < MIN_PHRASE_CORRECTION_LENGTH),
+		);
 		const all = queryPairs(queryWords);
 		applicable.push({
 			unmatched: correctable ? MAX_EDITS : 0,
