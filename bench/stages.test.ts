@@ -12,11 +12,10 @@ import { splitWords } from "../src/boundaries";
 import {
 	budgetAdmits,
 	buildRawGate,
-	buildRescueBigramGate,
+	buildRescuePairGate,
 	charMask,
 	rawFieldMask,
 	rawFieldScan,
-	rescuePairsAdmit,
 } from "../src/gates";
 import { matchField } from "../src/match";
 import { prepareQuery } from "../src/query";
@@ -124,12 +123,12 @@ it("times every stage of the query path", { timeout: 600_000 }, () => {
 						sink += a.lo;
 					}
 				});
-				const gate = buildRescueBigramGate(nq, counts);
+				const gate = buildRescuePairGate(q.queryWords);
 				const admits = (i: number): boolean => {
 					const miss = qm & ~fieldMask[i];
 					if (!budgetAdmits(miss, counts, 1)) return false;
 					if (miss === 0) return true;
-					return rescuePairsAdmit(gate, miss, { lo: bigramsLo[i], hi: bigramsHi[i] });
+					return gate(miss, { lo: bigramsLo[i], hi: bigramsHi[i] });
 				};
 				let n = 0;
 				for (let i = 0; i < list.length; i++) if (admits(i)) n++;

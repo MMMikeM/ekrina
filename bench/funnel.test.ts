@@ -14,11 +14,10 @@ import {
 	budgetAdmits,
 	buildFuzzyGate,
 	buildPresenceGate,
-	buildRescueBigramGate,
+	buildRescuePairGate,
 	charMask,
 	classCounts,
 	rawFieldScan,
-	rescuePairsAdmit,
 } from "../src/gates";
 import { isRescuableQuery } from "../src/correction";
 import { splitWords } from "../src/boundaries";
@@ -86,7 +85,7 @@ describe("pre-filter funnel", () => {
 					// through a filter production never applies, overstating the cut.
 					const relaxed = isRescuableQuery(normalisedQuery, splitWords(normalisedQuery));
 					const counts = classCounts(splitWords(normalisedQuery).join(""));
-					const bigramGate = relaxed ? buildRescueBigramGate(normalisedQuery, counts) : null;
+					const pairGate = relaxed ? buildRescuePairGate(splitWords(normalisedQuery)) : null;
 
 					let maskPass = 0;
 					let bigramPass = 0;
@@ -99,10 +98,10 @@ describe("pre-filter funnel", () => {
 						// The searcher's rescue-scan bigram stage: a field missing
 						// exactly one class is reachable only by an edit at that
 						// class's query position, so the query's untouched bigrams
-						// must all be present (see buildRescueBigramGate).
+						// must all be present (see buildRescuePairGate).
 						let bigramOk = maskOk;
-						if (bigramOk && missingClasses !== 0 && bigramGate !== null) {
-							bigramOk = rescuePairsAdmit(bigramGate, missingClasses, bigrams[i]);
+						if (bigramOk && missingClasses !== 0 && pairGate !== null) {
+							bigramOk = pairGate(missingClasses, bigrams[i]);
 						}
 						const result = withoutSecondPass(() => fuzzyMatch(list[i], query));
 						if (result) {

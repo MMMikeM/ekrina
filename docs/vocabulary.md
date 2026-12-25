@@ -24,7 +24,7 @@ Words that carry meaning across files; a maintainer should be able to trust thes
 | `gate`                     | a fast per-query pre-filter that can only false-pass, never false-reject                                                                                  | `gates.ts`                                   |
 | `mask`                     | the 32-bit char-class summary used by the O(1) gate; every stored mask is scope-qualified (`queryMask`, `fieldMasks`, `UnionIndex.masks`, `requiredMask`) | `charMask`                                   |
 | `class`                    | unqualified: a charMask bucket (`bigramClass`, `missingClasses`, `classBit`); regex character classes always say "char class"                             | `charMask`, `escapeCharClass`                |
-| `bigram`                   | an adjacent pair of char classes, hashed into a 64-bit presence set for the rescue gate                                                                   | `FieldBigrams`, `RescueBigramGate`           |
+| `bigram`                   | an adjacent pair of char classes, hashed into a 64-bit presence set for the rescue gate                                                                   | `FieldBigrams`, `buildRescuePairGate`        |
 | `survivor`                 | an item index that passed the gate for the previous query                                                                                                 | `survivorCache`                              |
 | `relaxed`                  | the mask gate tolerating exactly one missing class (what a substitution typo looks like from a mask)                                                      | `budgetAdmits`, `isRescuableQuery`           |
 | `rescue`                   | the one-edit correction machinery, run as the early or late stage; `RescueContext` is its per-field call state                                            | `rescue.ts`, `earlyRescue`, `lateRescue`     |
@@ -50,12 +50,12 @@ Schemes the code follows deliberately; new code joins them.
 - **Lengths are spelled out**: `queryLength`, `runLength`, `subjectLength`, never `Len`.
 - **Positions**: a string offset is `at` (or `<noun>At`: `soleAt`, `wordAt`, `halfAt`, `insertAt`, `splitAt`); a scan start is `from` (or `<noun>From`: `queryFrom`); an array index is `<noun>Index` (`wordIndex`, `absentIndex`).
 - **Characters**: `char` is a code point as a string; `unit` is a numeric UTF-16 code unit (`charCodeAt`); `codePoint` is a numeric code point (`codePointAt`).
-- **Bigram halves** carry the `Lo`/`Hi` suffix; field-side sets are `bigrams*`, query-side requirements are `required*`; the per-field accumulator keeps bare `{ lo, hi }` (`FieldBigrams`).
+- **Bigram halves** carry the `Lo`/`Hi` suffix; field-side sets are `bigrams*`; the per-field accumulator and the query-side sets `queryPairs` builds keep bare `{ lo, hi }` (`FieldBigrams`).
 - **Tier probes** in ladder.ts are `<name>Tier(…): MatchResult | null`; `fuzzyMatch` (public) and `fuzzyChainMatch` (a chain scorer, not a rung probe) are the deliberate exceptions.
 - **Ends are exclusive** in bare locals (`end`, `chunkEnd`, `wordEnd`, the JS slice idiom); inclusive ends exist only inside `HighlightRange` tuples and are always destructured `[start, end]`.
 - **Predicates** read as predicates: `is*` (`isBoundaryAt`, `isExactMask`, `isRescuableQuery`, `isShortQuery`, `isUnbeatableCorrection`) or a domain verb (`admitsChunk`).
 - **`*Occurrence`** returns an index or -1 (`boundaryOccurrence`, `wordStartOccurrence`).
-- **`build*` constructs fresh** per-query state (`buildFuzzyGate`, `buildRescueVariants`); **`prepare*` constructs caller-cached state** (`prepareQuery`, `prepareCorrection`); noun and `*Of` accessors may memoise transparently (`unfoldTable`, `wordStartsOf`).
+- **`build*` constructs fresh** per-query state (`buildFuzzyGate`, `buildRescueVariants`); **`prepare*` constructs caller-cached state** (`prepareQuery`, `prepareCorrection`); noun and `*Of` accessors may memoise transparently (`wordStartsOf`).
 - **`prefer*`** names an asymmetric selection and its parameters carry the policy: `preferBetter(incumbent, challenger)` keeps the incumbent on ties unless it is fuzzy.
 - **Raw/normalised pairs** always travel in `(raw, normalised)` order and take `raw*`/`normalised*` names when both are in scope.
 - **Single letters** are for loop counters (`i`, `f`, `k`, `b`) and two-line comparators (`a`, `b`); everything else gets a word.

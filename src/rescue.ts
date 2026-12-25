@@ -1,5 +1,5 @@
 import { isBoundaryAt, opensWord } from "./boundaries";
-import { buildRescueBigramGate, charMask, rescuePairsAdmit } from "./gates";
+import { buildRescuePairGate, charMask } from "./gates";
 import { literalTiers } from "./ladder";
 import { type PreparedQuery, perQuery, prepareQuery } from "./query";
 import {
@@ -368,13 +368,13 @@ const rescueBeside = (rescue: RescueContext, held: MatchResult | null): MatchRes
 
 const rescueStage = perQuery((prepared): PreparedStage => {
 	const counts = rescueCounts(prepared);
-	const pairsGate = buildRescueBigramGate(prepared.normalisedQuery, counts);
+	const admitsOneShort = buildRescuePairGate(prepared.queryWords);
 	return {
 		needed: prepared.queryMask,
 		counts,
 		spare: 1,
 		admitsPairs: (missing, item, pairsOf) =>
-			missing === 0 || rescuePairsAdmit(pairsGate, missing, pairsOf(item)),
+			missing === 0 || admitsOneShort(missing, pairsOf(item)),
 		match: (rawField, normalisedField, held, fieldMask, acronymTier) =>
 			rescueBeside(
 				{

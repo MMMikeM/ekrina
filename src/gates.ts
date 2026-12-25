@@ -1,5 +1,5 @@
-import { isBoundaryAt, wordChar, wordStartOccurrence } from "./boundaries";
-import { computeFold, foldChar, unfoldTable } from "./normalise";
+import { wordChar, wordStartOccurrence } from "./boundaries";
+import { computeFold } from "./normalise";
 
 /** A pre-gate: false only when the text cannot match the query. */
 export type Gate = { test: (text: string) => boolean };
@@ -48,24 +48,41 @@ export const buildFuzzyGate = (normalisedQuery: string): Gate => {
 	};
 };
 
+// Every character outside ASCII that folds into it lies in these ranges;
+// test/raw-gate.test.ts walks the whole BMP and fails if one appears elsewhere.
+const FOLDED_RANGES: [number, number][] = [
+	[0xc0, 0x24f],
+	[0x1e00, 0x1eff],
+	[0x212a, 0x212b],
+];
+
+const foldsToAscii = /^[a-z\d]+$/;
+
+// Every character `normaliseText` folds to `char`: one left out would make a
+// raw gate false-reject the fields that carry it.
+const sourcesOf = (char: string): string => {
+	let sources = char + char.toUpperCase();
+	for (const [first, last] of FOLDED_RANGES) {
+		for (let unit = first; unit <= last; unit++) {
+			if (standIn(unit) === char.charCodeAt(0)) sources += String.fromCharCode(unit);
+		}
+	}
+	return sources;
+};
+
 /**
  * `buildFuzzyGate` for text nothing has normalised yet, as one regex: each
  * character becomes the class of code points that fold to it, so the gate runs
  * against the caller's own strings before any prepared copy of the corpus
  * exists, and steps over the combining accents normaliseText strips.
- * Null when the query holds a character the unfold table doesn't cover —
- * non-Latin scripts, mostly — and the caller takes the mask path instead:
- * slower, never wrong. No `i` flag: the classes already carry both cases, and
- * hold only letters and digits, so nothing in them needs escaping.
+ * Null when the query holds anything but ASCII letters and digits — non-Latin
+ * scripts, mostly — and the caller takes the mask path instead: slower, never
+ * wrong. No `i` flag: the classes already carry both cases, and hold only
+ * letters and digits, so nothing in them needs escaping.
  */
 export const buildRawGate = (normalisedQuery: string): Gate | null => {
-	const unfold = unfoldTable();
-	const accepted: string[] = [];
-	for (const char of normalisedQuery) {
-		const sources = unfold[char];
-		if (sources === undefined) return null;
-		accepted.push(sources);
-	}
+	if (!foldsToAscii.test(normalisedQuery)) return null;
+	const accepted = Array.from(normalisedQuery, sourcesOf);
 	const at = accepted.map((sources) => `[${sources}][\\u0300-\\u036f]*`);
 	// `[^x]*x` leaves each attempt one place to stop per step, so it cannot backtrack.
 	const after = accepted.map((sources, k) => `[^${sources}]*${at[k]}`);
@@ -83,13 +100,13 @@ export const buildRawGate = (normalisedQuery: string): Gate | null => {
 
 /**
  * `buildRawGate` for a one-character query, which matches only where it starts
- * a word, by the same `\w` anchor. Null when the unfold table doesn't cover
- * the character.
+ * a word, by the same `\w` anchor. Null for anything but an ASCII letter or
+ * digit.
  */
-export const buildWordStartRawGate = (normalisedQuery: string): RegExp | null => {
-	const sources = unfoldTable()[normalisedQuery];
-	return sources === undefined ? null : new RegExp(`(?<!\\w)[${sources}]`, "u");
-};
+export const buildWordStartRawGate = (normalisedQuery: string): RegExp | null =>
+	foldsToAscii.test(normalisedQuery)
+		? new RegExp(`(?<!\\w)[${sourcesOf(normalisedQuery)}]`, "u")
+		: null;
 
 // ASCII separators set no bit, so they are never required of the field. Query
 // and field share the buckets, so a collision can only false-pass.
@@ -117,56 +134,6 @@ export const buildPresenceGate = (normalisedQuery: string): RegExp => {
 	return new RegExp(src);
 };
 
-/**
- * Query-side half of the rescue bigram gate, for fields missing exactly one of
- * the query's character classes, β. Only an edit at the query's sole β
- * character can reach such a field, and every rescue-eligible tier is a
- * contiguous occurrence, so every pair inside a query word not touching that
- * position must be in the field's bigram set. A class the query holds more
- * than once has no entry: the rescue's letter budget already rejects a field
- * lacking it. A required bit colliding with a touching pair's is still owed by
- * the intact rest of the window, so collisions only false-pass.
- */
-export type RescueBigramGate = { requiredLo: Int32Array; requiredHi: Int32Array };
-
-export const buildRescueBigramGate = (
-	normalisedQuery: string,
-	counts: Int32Array,
-): RescueBigramGate => {
-	const requiredLo = new Int32Array(32);
-	const requiredHi = new Int32Array(32);
-	// A separator outside ASCII has a class, but no field need hold it. Nor need
-	// it hold either half of a surrogate pair, which reads as a boundary: that
-	// only false-passes.
-	const classAt = (at: number): number =>
-		isBoundaryAt(normalisedQuery, at) ? 0 : bigramClass(normalisedQuery.charCodeAt(at));
-	for (let soleAt = 0; soleAt < normalisedQuery.length; soleAt++) {
-		// A class's mask bit is its bigram class less one.
-		const b = classAt(soleAt) - 1;
-		if (b < 0 || counts[b] !== 1) continue;
-		for (let at = 1; at < normalisedQuery.length; at++) {
-			const before = classAt(at - 1);
-			const unitClass = classAt(at);
-			if (before === 0 || unitClass === 0 || at - 1 === soleAt || at === soleAt) continue;
-			const bit = bigramBit(before, unitClass);
-			if (bit < 32) requiredLo[b] |= 1 << bit;
-			else requiredHi[b] |= 1 << (bit - 32);
-		}
-	}
-	return { requiredLo, requiredHi };
-};
-
-// `missingClasses` must name exactly one class: the one absent letter is where
-// the edit must be, so the query's remaining pairs must all be present.
-export const rescuePairsAdmit = (
-	{ requiredLo, requiredHi }: RescueBigramGate,
-	missingClasses: number,
-	{ lo, hi }: FieldBigrams,
-): boolean => {
-	const b = 31 - Math.clz32(missingClasses);
-	return ((requiredLo[b] & ~lo) | (requiredHi[b] & ~hi)) === 0;
-};
-
 // `charMask`'s bit for one code unit: a letter as its lower case, digits in
 // four buckets, non-ASCII in two, and nothing for an ASCII separator.
 const unitMask = (unit: number): number => {
@@ -184,8 +151,7 @@ const bigramClass = (unit: number): number => 32 - Math.clz32(unitMask(unit));
 
 const bigramBit = (prev: number, cur: number): number => (prev * 37 + cur) & 63;
 
-// A field's bigram set — adjacent same-word class pairs and consecutive
-// word-initial pairs, 64 bits in two int32s.
+// A field's bigram set: its adjacent same-word class pairs, 64 bits in two int32s.
 export type FieldBigrams = { lo: number; hi: number };
 
 // Every BMP code point folds to exactly one unit, so each unit's fold has a
@@ -251,54 +217,44 @@ export const rawFieldScan = (raw: string, into: FieldBigrams): number => {
 	let bigramsLo = 0;
 	let bigramsHi = 0;
 	let prevClass = 0;
-	let lastWordInitial = 0;
 	let degraded = false;
-	// One inline body for raw ASCII units and folded ones alike: every factored
-	// shape — shared helper, closure, module scratch, single mask-write site off
-	// `bigramClass − 1` — measured 8–15% slower on the whole-corpus build.
+	// Classes are read inline: every factored shape — shared helper, closure,
+	// module scratch, single mask-write site off `bigramClass − 1` — measured
+	// 8–15% slower on the whole-corpus build.
 	for (let i = 0; i < raw.length; i++) {
 		let unit = raw.charCodeAt(i);
-		let folded = "";
 		if (unit > 127) {
 			if (isCombiningMark(unit)) degraded = true;
+			// Its fold depends on its partner, and no query pair holds one, so it
+			// takes both non-ASCII bits and only breaks the run.
 			if (isSurrogate(unit)) {
-				const codePoint = raw.codePointAt(i) as number;
-				if (codePoint > 0xffff) i++;
-				folded = foldChar(String.fromCodePoint(codePoint));
-				unit = folded.charCodeAt(0);
+				mask |= NON_ASCII_BITS;
+				unit = 0;
 			} else unit = standIn(unit);
 		}
-		for (let k = 0; ;) {
-			let unitClass = 0;
-			if (unit >= 97 && unit <= 122) {
-				mask |= 1 << (unit - 97);
-				unitClass = unit - 96;
-			} else if (unit >= 65 && unit <= 90) {
-				mask |= 1 << (unit - 65);
-				unitClass = unit - 64;
-			} else if (unit >= 48 && unit <= 57) {
-				mask |= 1 << (26 + (unit & 3));
-				unitClass = 27 + (unit & 3);
-			} else if (unit > 127) {
-				mask |= 1 << (30 + (unit & 1));
-				unitClass = 31 + (unit & 1);
-			}
-			if (unitClass !== 0) {
-				const pairStart = prevClass !== 0 ? prevClass : lastWordInitial;
-				if (pairStart !== 0) {
-					// Branchless: which half the bit lands in is data-dependent, and
-					// branching on it made the whole-corpus scan ~40% slower.
-					const bit = (pairStart * 37 + unitClass) & 63;
-					const inLow = (bit >> 5) - 1;
-					bigramsLo |= (1 << bit) & inLow;
-					bigramsHi |= (1 << bit) & ~inLow;
-				}
-				if (prevClass === 0) lastWordInitial = unitClass;
-			}
-			prevClass = unitClass;
-			if (++k >= folded.length) break;
-			unit = folded.charCodeAt(k);
+		let unitClass = 0;
+		if (unit >= 97 && unit <= 122) {
+			mask |= 1 << (unit - 97);
+			unitClass = unit - 96;
+		} else if (unit >= 65 && unit <= 90) {
+			mask |= 1 << (unit - 65);
+			unitClass = unit - 64;
+		} else if (unit >= 48 && unit <= 57) {
+			mask |= 1 << (26 + (unit & 3));
+			unitClass = 27 + (unit & 3);
+		} else if (unit > 127) {
+			mask |= 1 << (30 + (unit & 1));
+			unitClass = 31 + (unit & 1);
 		}
+		if (unitClass !== 0 && prevClass !== 0) {
+			// Branchless: which half the bit lands in is data-dependent, and
+			// branching on it made the whole-corpus scan ~40% slower.
+			const bit = (prevClass * 37 + unitClass) & 63;
+			const inLow = (bit >> 5) - 1;
+			bigramsLo |= (1 << bit) & inLow;
+			bigramsHi |= (1 << bit) & ~inLow;
+		}
+		prevClass = unitClass;
 	}
 	if (degraded) {
 		into.lo = -1;
@@ -372,4 +328,26 @@ export const lacksPairsAtMost = (
 	for (let rest = needed.hi & ~hi; rest !== 0; rest &= rest - 1)
 		if (++missing > limit) return false;
 	return true;
+};
+
+/**
+ * The rescue's pair gate, for a field lacking exactly one of the query's
+ * character classes. The budget admits such a field only when the query holds
+ * one letter of that class, and only an edit at that letter can reach it. The
+ * rescue corrects only to text the field holds, even where the correction then
+ * matches as initials, so every pair the letter is no part of must be in the
+ * field.
+ */
+export const buildRescuePairGate = (
+	queryWords: string[],
+): ((missingClass: number, fieldPairs: FieldBigrams) => boolean) => {
+	const pairsWithout: FieldBigrams[] = [];
+	return (missingClass, fieldPairs) => {
+		const required = (pairsWithout[Math.clz32(missingClass)] ??= queryPairs(
+			queryWords.map((word) =>
+				word.replace(/./g, (char) => (charMask(char) & missingClass ? " " : char)),
+			),
+		));
+		return lacksPairsAtMost(required, fieldPairs, 0);
+	};
 };

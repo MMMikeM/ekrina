@@ -9,10 +9,16 @@ const QUOTE_FOLDS: Record<string, string> = { "‘": "'", "’": "'", "“": '"'
 // One folded string per code point, never changing the code-unit length — the
 // 1:1 guarantee behind every published HighlightRange. Length-changing folds fall back
 // to plain lowercase, then to the original character.
-const fitFold = (char: string, lowered: string, stripped: string): string => {
-	// ł has no NFD decomposition; final sigma folds to medial.
-	if (stripped === "ł") stripped = "l";
-	else if (stripped === "ς") stripped = "σ";
+export const computeFold = (char: string): string => {
+	const quote = QUOTE_FOLDS[char];
+	if (quote !== undefined) return quote;
+	const lowered = char.toLowerCase();
+	const stripped = lowered
+		.normalize("NFD")
+		.replace(combiningMarks, "")
+		// ł has no NFD decomposition; final sigma folds to medial.
+		.replace("ł", "l")
+		.replace("ς", "σ");
 	return stripped.length === char.length
 		? stripped
 		: lowered.length === char.length
@@ -23,13 +29,6 @@ const fitFold = (char: string, lowered: string, stripped: string): string => {
 				char;
 };
 
-export const computeFold = (char: string): string => {
-	const quote = QUOTE_FOLDS[char];
-	if (quote !== undefined) return quote;
-	const lowered = char.toLowerCase();
-	return fitFold(char, lowered, lowered.normalize("NFD").replace(combiningMarks, ""));
-};
-
 // An indexed load beats Map's string hashing on the fold loop.
 const DENSE_FOLDS_MAX = 0x4ff;
 // fill() keeps the elements packed; Array.from({ length }) reads slower.
@@ -38,7 +37,7 @@ const denseFolds: (string | undefined)[] = new Array(DENSE_FOLDS_MAX + 1).fill(u
 const rareFolds = new Map<string, string>();
 const RARE_FOLDS_MAX = 65_536;
 
-export const foldChar = (char: string): string => {
+const foldChar = (char: string): string => {
 	const codePoint = char.codePointAt(0) as number;
 	if (codePoint <= DENSE_FOLDS_MAX) {
 		let folded = denseFolds[codePoint];
@@ -77,45 +76,4 @@ export const normaliseText = (text: string): string => {
 	let folded = "";
 	for (const char of trimmed) folded += foldChar(char);
 	return folded;
-};
-
-// Every code point that folds to ASCII lives in these ranges; test/unfold.test.ts
-// walks the whole BMP and fails if a fold source ever appears outside them.
-const SOURCE_RANGES: readonly (readonly [number, number])[] = [
-	[0x30, 0x39],
-	[0x41, 0x5a],
-	[0x61, 0x7a],
-	[0xc0, 0x24f],
-	[0x1e00, 0x1eff],
-	[0x212a, 0x212b],
-];
-
-let table: Record<string, string> | null = null;
-
-// For each ASCII letter and digit, every code point that `normaliseText` folds
-// to it. Folded in bulk, one `toLowerCase` and one NFD pass over the joined
-// ranges, since folding per character is several times slower. A class missing
-// any source would false-reject a field that carries it.
-export const unfoldTable = (): Record<string, string> => {
-	if (table !== null) return table;
-	let sources = "";
-	for (const [lo, hi] of SOURCE_RANGES) {
-		for (let codePoint = lo; codePoint <= hi; codePoint++) {
-			sources += String.fromCharCode(codePoint);
-		}
-	}
-	const joined = sources.split("").join(" ");
-	const lowered = joined.toLowerCase();
-	const lowers = lowered.split(" ");
-	const candidates = lowered.normalize("NFD").replace(combiningMarks, "").split(" ");
-	const built: Record<string, string> = {};
-	for (let i = 0; i < sources.length; i++) {
-		const folded = fitFold(sources[i], lowers[i], candidates[i]);
-		const unit = folded.charCodeAt(0);
-		if ((unit >= 97 && unit <= 122) || (unit >= 48 && unit <= 57)) {
-			built[folded] = (built[folded] ?? "") + sources[i];
-		}
-	}
-	table = built;
-	return built;
 };

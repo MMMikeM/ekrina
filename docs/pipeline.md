@@ -82,7 +82,7 @@ Once the gate has run, the literal path takes almost no time.
 
 The rescue admits _2.3% of the corpus_, about 25 times what the literal gate lets through, and it is the only thing that needs a whole-corpus index.
 Twelve of the sixteen probes take it on both corpora, because the probe set is deliberately typo-heavy.
-The bigram stage keeps that set small: a field missing one character class is only reachable by an edit at that class's query position, so every query bigram away from that position must be present.
+The bigram stage keeps that set small: a field missing one character class is only reachable by an edit at that class's query position, so every query bigram of ASCII letters and digits away from that position must be present.
 
 ## Stages that only some sessions run
 
